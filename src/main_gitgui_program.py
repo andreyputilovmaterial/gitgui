@@ -150,7 +150,7 @@ def main(*argcs,**kwargs):
         'gitignore_presets': gitignore_presets,
 
         # carried parts from global level imports
-        # TODO: review these how they im[;ement i18n and l10n
+        # TODO: review these how they implement i18n and l10n
         'help_pages': help_md,
         'software_licenses': software_licenses,
 
@@ -245,7 +245,23 @@ def main(*argcs,**kwargs):
     }
     print(f'CONFIG:\n{prettyprint_config(cfg_to_print_verify)}')
     print('\n')
-    server = Webserver(config,is_threading=CONFIG_WEBSERVER_MULTITHREADED, logging_enabled=False) # a wrapper around python http.server - no flask or django
+
+    # webserve now takes a single config argument carrying everything it needs
+    # (host/port/threading/logging). Build small, purpose-scoped dicts from the
+    # app-wide config so we don't hand the webserver (and its logger) the whole
+    # app data — just the fields they actually read.
+    webserve_config = {
+        'script_name': config['script_name'],
+        'http_host': config['http_host'],
+        'http_port': config['http_port'],
+        'is_threading': CONFIG_WEBSERVER_MULTITHREADED,
+        'logging_enabled': False,
+    }
+    webserve_logging_config = {
+        'script_name': config['script_name'],
+    }
+
+    server = Webserver(webserve_config) # a wrapper around python http.server - no flask or django
 
     # webserve no longer passes the app config to endpoint handlers (cleaner
     # separation of webserver config vs app config); it calls each handler as
@@ -260,11 +276,12 @@ def main(*argcs,**kwargs):
     }
     server.assign_handlers(endpoints_bound)
 
-    # webserve's built-in console logging is off (logging_enabled=False above); we
-    # re-implement it here by subscribing to webserve's events. The log records are
-    # kept in a local variable and exposed through config['iface'] via a getter, so
-    # the live (potentially large) list is never serialized as part of the config.
-    webserve_logger = WebserveLogger(config)
+    # webserve's built-in console logging is off (webserve_config['logging_enabled']
+    # is False); we re-implement it here by subscribing to webserve's events. The
+    # log records are kept in a local variable and exposed through config['iface']
+    # via a getter, so the live (potentially large) list is never serialized as
+    # part of the config.
+    webserve_logger = WebserveLogger(webserve_logging_config)
     server.events.subscribe(webserve_logger.handle_event)
     webserve_log_records = webserve_logger.records
     config['iface']['get_webserve_log_records'] = lambda: webserve_log_records

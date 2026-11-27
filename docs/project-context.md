@@ -193,19 +193,24 @@ requirements are met.
 
 - `src/webserver_engine/webserve` now **emits structured events** instead of
   printing to the console, and its built-in console logging is behind a
-  `logging_enabled` constructor arg (default `True`).
+  `logging_enabled` config key (default `True`).
 - Events (via `Webserver.events.subscribe(listener(event_name, payload))`):
   `webserver_start`, `webserver_stop`, `request` (method/path/status_code/
   timestamp/remote_address/request_line/response_size), and `error`
   (message + traceback). Fail-loud errors (`as_chunks` chunk-size parse,
   body-drain notice) stay as direct `print(..., file=sys.stderr)` and are never
   silenced.
-- The caller (`src/main_gitgui_program.py`) creates the webserver with
-  `logging_enabled=False`, subscribes `src/helper_webserve_logging.py`'s
-  `WebserveLogger` to the events, and keeps the capped (10k) JSON-safe log in a
-  local variable that is exposed through `config['iface']` as the
-  `get_webserve_log_records` getter (so the live list is not serialized as part
-  of the whole `config`).
+- The caller (`src/main_gitgui_program.py`) builds two purpose-scoped dicts from
+  the app-wide `config` — `webserve_config` (`script_name`, `http_host`,
+  `http_port`, `is_threading`, `logging_enabled=False`) and
+  `webserve_logging_config` (`script_name`) — and passes each to `Webserver(...)`
+  / `WebserveLogger(...)`. The webserver constructor takes a single `config`
+  argument (`is_threading` and `logging_enabled` are now config keys, not
+  separate args), so neither the webserver nor its logger receives the whole app
+  data. It subscribes `src/helper_webserve_logging.py`'s `WebserveLogger` to the
+  events, and keeps the capped (10k) JSON-safe log in a local variable that is
+  exposed through `config['iface']` as the `get_webserve_log_records` getter (so
+  the live list is not serialized as part of the whole `config`).
 - `WebserveLogger` uses the stdlib `logging` module with two handlers — INFO →
   stdout (start/request/stop), WARNING+ → stderr (errors/notices) — and
   reproduces the old coloring. The submodule documents this change in
@@ -422,6 +427,18 @@ detail view (`history-revision`).
   provides.
 
 ## Last state
+
+- webserve constructor takes a single config arg (2026-11-27): `is_threading` and
+  `logging_enabled` moved from separate constructor args into config keys
+  (`config['is_threading']`, `config['logging_enabled']`, both default `True`).
+  `src/main_gitgui_program.py` builds two purpose-scoped dicts from the app-wide
+  `config` — `webserve_config` (`script_name`, `http_host`, `http_port`,
+  `is_threading`, `logging_enabled=False`) and `webserve_logging_config`
+  (`script_name`) — and passes each to `Webserver(...)` / `WebserveLogger(...)`,
+  so the webserver and its logger no longer receive the whole app data. The
+  webserve submodule documents this in
+  `src/webserver_engine/webserve/docs/maintenance-log.md`. webinput is
+  intentionally not updated (it vendors its own webserve copy).
 
 - webserve contract change (2026-11-26): webserve no longer passes app config to
   endpoint handlers; the handler contract is now

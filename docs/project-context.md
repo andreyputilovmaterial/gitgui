@@ -428,6 +428,23 @@ detail view (`history-revision`).
 
 ## Last state
 
+- webserve response-vs-error split (2026-11-27, submodule): webserve's own
+  interruptions (security constraints — oversized request line/header/body,
+  request-smuggling violations) now raise `ErrorWebserveHttpDenial` (a real
+  exception carrying `status_code`) instead of the `HTTP414`/`HTTP431`/
+  `HTTP400`/`HTTP413` control-flow classes. `_validate_request`,
+  `_create_request_body` and `HTTPBodyChunkedReader` are the raise sites. The
+  denial is NOT added to the control-flow `except (HTTP404, ...)` tuple — it
+  flows to the generic `except Exception` branch, which now derives the status
+  via `_http_status_for_error(e)` (`e.status_code` if 4xx/5xx, else 503) and
+  still closes the connection for 400/413/414/431; a passthrough
+  `except ErrorWebserveHttpDenial: raise` keeps a body-read denial from being
+  wrapped in `ErrorWebserveHandlerCarriedError`. So denials are treated as
+  errors (delivery switches + `show_errors_full_stacktrace`), while the `HTTP*`
+  classes stay a handler-side control-flow shorthand. Tests updated/added in
+  `src/webserver_engine/webserve/tests/test_webserve_security.py` (38 pass
+  standalone). Submodule docs updated; changes uncommitted (no commit requested).
+
 - webinput submodule bumped (2026-11-27): `src/lib/webinput` → `4368337`, which
   pulls webserve `6871572` (v2.001.000) and adopts the new config buckets:
   `config['logging']` (`to_stdout=False`, `to_event_queue=True` — logging

@@ -255,7 +255,11 @@ def main(*argcs,**kwargs):
         'http_host': config['http_host'],
         'http_port': config['http_port'],
         'is_threading': CONFIG_WEBSERVER_MULTITHREADED,
-        'logging_enabled': False,
+        # built-in console logger off; we re-implement logging via events below
+        'logging': {
+            'to_stdout': False,
+            'to_event_queue': True, # this has to be consumed, to not cause memory issues
+        },
     }
     webserve_logging_config = {
         'script_name': config['script_name'],
@@ -276,7 +280,7 @@ def main(*argcs,**kwargs):
     }
     server.assign_handlers(endpoints_bound)
 
-    # webserve's built-in console logging is off (webserve_config['logging_enabled']
+    # webserve's built-in console logging is off (webserve_config['logging']['to_stdout']
     # is False); we re-implement it here by subscribing to webserve's events. The
     # log records are kept in a local variable and exposed through config['iface']
     # via a getter, so the live (potentially large) list is never serialized as

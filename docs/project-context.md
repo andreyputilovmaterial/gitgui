@@ -428,6 +428,49 @@ detail view (`history-revision`).
 
 ## Last state
 
+- webserve naming cleanup (2026-11-27, submodule): `HTTPBodyLimitedReader`
+  renamed to `HTTPBodyFixedLengthReader`; comments/docstrings that described a
+  `Content-Length` body as "limited" now say "fixed length framing".
+
+- webserve code cleanup (2026-11-27, submodule): extracted the standalone
+  helpers out of `src/webserver.py` — `_http_status_for_exception`,
+  `_resolve_security_config`, `_resolve_logging_config` into
+  `src/helper_utility_funcs.py`, and `_assert_no_header_injection` +
+  `_validate_request` (now a module function, not a `Handler` method) into a new
+  `src/helper_security_funcs.py` — each with a uniform Input/Output/Raises
+  docstring. `webserver.py` imports them back; behavior is unchanged.
+
+- webserve logging config bucket (2026-11-27, submodule): the single
+  `logging_enabled` switch is replaced by an optional `config['logging']` dict —
+  `to_stdout` (default `True`, the built-in console logger) and `to_event_queue`
+  (default `False`, emit structured events; `Webserver.emit_event` no-ops when
+  off). ⚠ `to_event_queue` must be consumed by subscribers or memory grows. The
+  caller (`src/main_gitgui_program.py`) now passes
+  `{'to_stdout': False, 'to_event_queue': True}`.
+  Added `tests/test_webserve_logging_config.py`; submodule docs updated.
+
+- webserve security config bucket (2026-11-27, submodule): `Webserver(config)`
+  now accepts an optional `config['security']` dict — `max_timeout` (seconds),
+  `max_chunk_size`, `max_request_body_length` (Content-Length bodies only),
+  `max_num_headers`, `max_request_line_size`, `max_header_size`,
+  `max_headers_size` (all default unset = unlimited, so existing callers behave
+  identically) and `deliver_exception` (default `True`; `False` sends a fixed
+  "Internal server error" on 503 instead of the exception message). Unconditional guards were
+  also added: CR/LF in any response header is rejected (`send_header` +
+  pre-flight), and Content-Length / Transfer-Encoding inconsistency
+  (conflicting/duplicate/non-integer/negative `Content-Length`, `TE`+`CL`, any
+  `TE` other than `chunked`) is rejected with `400`; header count/size limits
+  with `431`; request-line limit with `414` (`400`/`413`/`414`/`431` close the
+  connection). New `HTTP400`/`HTTP413`/`HTTP414`/`HTTP431` exceptions map to
+  their status codes; 404/403/400/413/414/431 now always send `Content-Type`.
+  webserve still handles all methods (no 405 from webserve itself). The
+  unbounded built-in log queue and missing `Host` validation stay as documented
+  concerns. The caller (`src/main_gitgui_program.py`) is intentionally
+  **unchanged** — it passes no `security` key, so the app's behavior is
+  identical. Added `tests/test_webserve_security.py`. The submodule docs
+  (`maintenance-log.md`, `roadmap.md`, `roadmap-security.md`) are updated.
+  The submodule's `src/` changes are uncommitted (no commit requested).
+
 - webinput adopted the webserve contract changes (2026-11-27): its vendored
   `src/lib/webserve` submodule is bumped to `dfeb0b9` (v2.000.000), and its code
   now follows the new handler contract (`renderer(net_request_handler,

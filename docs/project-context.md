@@ -428,6 +428,14 @@ detail view (`history-revision`).
 
 ## Last state
 
+- webinput submodule bumped (2026-11-27): `src/lib/webinput` → `4368337`, which
+  pulls webserve `6871572` (v2.001.000) and adopts the new config buckets:
+  `config['logging']` (`to_stdout=False`, `to_event_queue=True` — logging
+  through events, not console) and `config['error']`
+  (`show_handler_errors=True`, `show_any_errors=True`,
+  `show_errors_full_stacktrace=False` — error delivery stays on). See webinput's
+  `docs/maintenance-log.md` and `docs/project-context.md`.
+
 - webserve error-delivery config bucket (2026-11-27, submodule): the single
   `security['deliver_exception']` switch is replaced by an optional
   `config['error']` dict — `show_handler_errors` (default `True`, deliver the

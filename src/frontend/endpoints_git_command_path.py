@@ -17,18 +17,18 @@ from .common_functions import JSONEncoder
 
 
 
-def sanitize_command(command,is_binary:bool=False,config:dict|None=None) -> list[str] | Callable:
+def sanitize_command(command,is_binary:bool=False,app_config:dict|None=None) -> list[str] | Callable:
 
     def startswith(seq, prefix):
         return seq[:len(prefix)] == prefix
     
-    def sanitize_git_command(command,is_binary:bool=False,config:dict|None=None) -> list[str]:
-        if not config:
-            config = {}
+    def sanitize_git_command(command,is_binary:bool=False,app_config:dict|None=None) -> list[str]:
+        if not app_config:
+            app_config = {}
         command = [*command]
 
-        config_git_dir: str | Path | None = config.get("git_directory")
-        config_working_tree: str | Path | None = config.get("working_tree")
+        config_git_dir: str | Path | None = app_config.get("git_directory")
+        config_working_tree: str | Path | None = app_config.get("working_tree")
         if config_git_dir is None: # to make linter happy
             raise ValueError(f'execute git command: config.git_directory is required')
         if config_working_tree is None: # to make linter happy
@@ -54,13 +54,13 @@ def sanitize_command(command,is_binary:bool=False,config:dict|None=None) -> list
             [ *command[1:] ]
         return command
 
-    def sanitize_test_command(command,is_binary:bool=False,config:dict|None=None) -> list[str]:
+    def sanitize_test_command(command,is_binary:bool=False,app_config:dict|None=None) -> list[str]:
         if startswith(command,['test','python','~/test.py']):
             return ['python','-c',r'import time,random,sys;k=int(random.random()*13+9);print(f"Will do {k} iterations");[(d:=random.random()*4+2,n:="".join(str(int(random.random()*10)) for _ in range(5)),print(f"Hello #{c+1}, {n} ({k-c-1} left)!"),random.random()>.5 and print(f"Uuhhhh #{c+1}, {n}!",file=sys.stderr),time.sleep(d)) for c in range(k)]']
         else:
             raise Exception(f'cli: handle_command: unrecognized test command: {repr(command)}')
     
-    def sanitize_catfile_command(command,is_binary:bool=False,config:dict|None=None) -> Callable:
+    def sanitize_catfile_command(command,is_binary:bool=False,app_config:dict|None=None) -> Callable:
         class CatfileUsageError(ValueError):
             pass
         class CatfileArgumentParser(argparse.ArgumentParser):
@@ -73,7 +73,7 @@ def sanitize_command(command,is_binary:bool=False,config:dict|None=None) -> list
         args = parser.parse_args(command[1:])
         if not args.filename:
             raise CatfileUsageError(f'cat: filename is required, got {repr(args.filename)}')
-        config_working_tree: str | Path | None = config.get("working_tree")
+        config_working_tree: str | Path | None = app_config.get("working_tree")
         if config_working_tree is None: # to make linter happy
             raise ValueError(f'execute git command: config.working_tree is required')
         working_tree = Path(config_working_tree).resolve()
@@ -102,13 +102,13 @@ def sanitize_command(command,is_binary:bool=False,config:dict|None=None) -> list
     if not sanitize_fn:
         raise Exception(f'cli: handle_command: command not supported: {repr(command)}')
 
-    return sanitize_fn(command,is_binary,config)
+    return sanitize_fn(command,is_binary,app_config)
 
 
 
 
 
-def handle_git_command(net_request_handler, config: dict, added_data=None):
+def handle_git_command(net_request_handler, event_data: dict, app_data: dict):
 
     def prep_payload(f):
         return f
@@ -121,13 +121,13 @@ def handle_git_command(net_request_handler, config: dict, added_data=None):
     def make_download_url(path_parts,job_id,filename):
         return f'{quote(path_parts[0])}/{quote(path_parts[1])}/{quote(job_id)}/{quote("stdout")}/{quote(filename)}'
 
-    WebResponse = config.get('iface').get('WebResponse')
-    call_cli_command_initiate = config.get('iface').get('cli_command_initiate')
-    call_cli_initiate_from_function = config.get('iface').get('cli_initiate_from_function')
-    call_cli_command_get_job = config.get('iface').get('cli_command_get_job')
-    call_cli_command_terminate_job = config.get('iface').get('cli_command_terminate_job')
-    call_cli_command_get_job_stdout_reader = config.get('iface').get('cli_command_get_job_stdout_reader')
-    call_cli_send_input = config.get('iface').get('cli_send_input')
+    WebResponse = app_data.get('iface').get('WebResponse')
+    call_cli_command_initiate = app_data.get('iface').get('cli_command_initiate')
+    call_cli_initiate_from_function = app_data.get('iface').get('cli_initiate_from_function')
+    call_cli_command_get_job = app_data.get('iface').get('cli_command_get_job')
+    call_cli_command_terminate_job = app_data.get('iface').get('cli_command_terminate_job')
+    call_cli_command_get_job_stdout_reader = app_data.get('iface').get('cli_command_get_job_stdout_reader')
+    call_cli_send_input = app_data.get('iface').get('cli_send_input')
 
     def handle_initiate_new_command(net_request_handler):
 
@@ -163,7 +163,7 @@ def handle_git_command(net_request_handler, config: dict, added_data=None):
         payload = json.loads(body)
         command = prep_payload(payload)
         try:
-            command = sanitize_command( command, is_binary = flag_is_binary, config=config )
+            command = sanitize_command( command, is_binary = flag_is_binary, app_config=app_data )
         except Exception as e:
             return WebResponse(
                 status_code=403,
@@ -173,13 +173,13 @@ def handle_git_command(net_request_handler, config: dict, added_data=None):
             )
 
         job_dict = \
-            call_cli_command_initiate(command,config,is_binary=flag_is_binary,is_interactive=flag_is_interactive,options=params_flattened) \
+            call_cli_command_initiate(command,app_data,is_binary=flag_is_binary,is_interactive=flag_is_interactive,options=params_flattened) \
             if not callable(command) \
-            else call_cli_initiate_from_function(command,[],BytesIO(b''),config,{},is_binary=flag_is_binary)
+            else call_cli_initiate_from_function(command,[],BytesIO(b''),app_data,{},is_binary=flag_is_binary)
         job_id = job_dict.get('job_id')
 
         headers = []
-        need_add_downloadurl = ( call_cli_command_get_job_stdout_reader(job_id,config) is not None )
+        need_add_downloadurl = ( call_cli_command_get_job_stdout_reader(job_id,app_data) is not None )
         if need_add_downloadurl:
             filename = '%FILENAME%' # Path('%FILENAME%').name
             url_get_rawbytes = make_download_url(path_parts, job_id,
@@ -219,9 +219,9 @@ def handle_git_command(net_request_handler, config: dict, added_data=None):
                 headers = [],
             )
         if method=='GET':
-            job_dict = call_cli_command_get_job(job_id,config)
+            job_dict = call_cli_command_get_job(job_id,app_data)
             headers = []
-            need_add_downloadurl = ( call_cli_command_get_job_stdout_reader(job_id,config) is not None )
+            need_add_downloadurl = ( call_cli_command_get_job_stdout_reader(job_id,app_data) is not None )
             if need_add_downloadurl:
                 filename = '%FILENAME%' # Path('%FILENAME%').name
                 url_get_rawbytes = make_download_url(path_parts,job_id,filename) # f'{path_parts[0]}/{path_parts[1]}/{job_id}/rawbytes/{filename}'
@@ -234,7 +234,7 @@ def handle_git_command(net_request_handler, config: dict, added_data=None):
                 headers = headers,
             )
         elif method=='TERM' or method=='DELETE':
-            call_cli_command_terminate_job(job_id,config)
+            call_cli_command_terminate_job(job_id,app_data)
             return WebResponse(
                 status_code = 204,
                 content_type = 'application/json',
@@ -288,9 +288,9 @@ def handle_git_command(net_request_handler, config: dict, added_data=None):
                 headers = [],
             )
 
-        HTTP404 = config.get('iface').get('HTTP404')
+        HTTP404 = app_data.get('iface').get('HTTP404')
         try:
-            child_job_dict = call_cli_send_input(job_id, inp, config)
+            child_job_dict = call_cli_send_input(job_id, inp, app_data)
         except HTTP404:
             return WebResponse(
                 status_code = 404,
@@ -358,7 +358,7 @@ def handle_git_command(net_request_handler, config: dict, added_data=None):
                 headers = [],
             )
         options = params_flattened
-        job_stdout_reader = call_cli_command_get_job_stdout_reader(job_id,config)
+        job_stdout_reader = call_cli_command_get_job_stdout_reader(job_id,app_data)
         if not job_stdout_reader:
             return WebResponse(
                 status_code = 415,
@@ -374,7 +374,7 @@ def handle_git_command(net_request_handler, config: dict, added_data=None):
                 body = json.dumps({'status':'error','error':f'job does not provide reader, maybe it was launched in non-binary (text) mode? {job_id}'}, cls=JSONEncoder),
                 headers = [],
             )
-        job_dict = call_cli_command_get_job(job_id, config)
+        job_dict = call_cli_command_get_job(job_id, app_data)
         # if not job_dict:
         #     return WebResponse(
         #         status_code = 415,
@@ -438,7 +438,7 @@ def handle_git_command(net_request_handler, config: dict, added_data=None):
                 headers = [],
             )
         options = params_flattened
-        output_reader = call_cli_command_get_job_stdout_reader(job_id,config)
+        output_reader = call_cli_command_get_job_stdout_reader(job_id,app_data)
         output_file_obj = output_reader()
         if not output_file_obj:
             return WebResponse(
@@ -447,7 +447,7 @@ def handle_git_command(net_request_handler, config: dict, added_data=None):
                 body = json.dumps({'status':'error','error':f'job does not provide reader, maybe it was launched in non-binary (text) mode? {job_id}'}, cls=JSONEncoder),
                 headers = [],
             )
-        # job_dict = call_cli_command_get_job(job_id, config)
+        # job_dict = call_cli_command_get_job(job_id, app_data)
         # is_binary = job_dict.get('is_binary',None)
 
         # # Read Content-Length header
@@ -459,7 +459,7 @@ def handle_git_command(net_request_handler, config: dict, added_data=None):
         payload = json.loads(body)
         arg_command, args_rest = payload[0], payload[1:]
 
-        next_processor_in_pipe = config.get('iface',{}).get('output_postprocessors',{}).get(arg_command,None)
+        next_processor_in_pipe = app_data.get('iface',{}).get('output_postprocessors',{}).get(arg_command,None)
 
         if not next_processor_in_pipe:
             return WebResponse(
@@ -469,12 +469,12 @@ def handle_git_command(net_request_handler, config: dict, added_data=None):
                 headers = [],
             )
 
-        job_dict = call_cli_initiate_from_function(next_processor_in_pipe,args_rest,output_file_obj,config,{})
+        job_dict = call_cli_initiate_from_function(next_processor_in_pipe,args_rest,output_file_obj,app_data,{})
 
         job_id = job_dict.get('job_id')
 
         headers = []
-        need_add_downloadurl = True # ( call_cli_command_get_job_stdout_reader(job_id,config) is not None )
+        need_add_downloadurl = True # ( call_cli_command_get_job_stdout_reader(job_id,app_data) is not None )
         if need_add_downloadurl:
             filename = Path('%FILENAME%').name
             url_get_rawbytes = make_download_url(path_parts, job_id,

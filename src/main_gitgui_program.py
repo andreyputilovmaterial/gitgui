@@ -3,6 +3,7 @@
 from datetime import datetime, timezone
 import argparse
 from pathlib import Path
+from functools import partial
 from dotenv import load_dotenv # for loading .env
 import os # for loading .env
 
@@ -132,6 +133,7 @@ def main(*argcs,**kwargs):
 
     print(f'{STDOUT_COLOR_GREEN}starting {script_name} at {time_start}{STDOUT_COLOR_RESET}')
     config = {
+        # base meta properties of the app
         'time_start': time_start,
         'script_name': script_name,
         'script_version': script_version,
@@ -139,29 +141,39 @@ def main(*argcs,**kwargs):
         'credentials:name': credentials_str,
         'credentials:version': script_version,
 
-        'help_pages': help_md,
-        'software_licenses': software_licenses,
-
+        # base project config
         'working_tree': None,
         'git_directory_location': None,
         'git_directory': None,
         'git_paths_hash': None,
         'app_home_dir': None,
+        'gitignore_presets': gitignore_presets,
 
+        # carried parts from global level imports
+        # TODO: review these how they im[;ement i18n and l10n
+        'help_pages': help_md,
+        'software_licenses': software_licenses,
+
+        # app functionality, to connect backend and frontend
+        'info': {},
+        'warnings': [],
+
+        # app settigs for web/backend config
         'http_host': None,
         'http_port': None,
         'http_address': None,
 
-        'gitignore_presets': gitignore_presets,
-
+        # other less important app settings - a grab-bag for everything
         'app_config': {
             'is_webserver_multithreaded': CONFIG_WEBSERVER_MULTITHREADED,
             'num_cli_command_exec_workers': CONFIG_CLI_COMMAND_EXEC_WORKERS,
         },
 
-        'info': {},
-        'warnings': [],
-
+        # Here we pass methods and classes to handlers, specifically
+        # to handlers that implement endpoints, but also textconv, and other
+        # processors.
+        # This is not getting included when "config" object is sent
+        # from backend to frontend
         'iface': {
             'cli_command_initiate': cli_command_initiate,
             'cli_initiate_from_function': cli_initiate_from_function,
@@ -234,7 +246,19 @@ def main(*argcs,**kwargs):
     print(f'CONFIG:\n{prettyprint_config(cfg_to_print_verify)}')
     print('\n')
     server = Webserver(config,is_threading=CONFIG_WEBSERVER_MULTITHREADED, logging_enabled=False) # a wrapper around python http.server - no flask or django
-    server.assign_handlers(endpoints)
+
+    # webserve no longer passes the app config to endpoint handlers (cleaner
+    # separation of webserver config vs app config); it calls each handler as
+    # `renderer(net_request_handler, event_data)`. Bind the app config here as
+    # `app_data` via functools.partial so each handler keeps its
+    # `(net_request_handler, event_data, app_data)` signature while the endpoint
+    # table (and everything under src/frontend) stays unchanged. Dict keys
+    # (strings and regex patterns) are preserved.
+    endpoints_bound = {
+        pattern: partial(handler, app_data=config)
+        for pattern, handler in endpoints.items()
+    }
+    server.assign_handlers(endpoints_bound)
 
     # webserve's built-in console logging is off (logging_enabled=False above); we
     # re-implement it here by subscribing to webserve's events. The log records are
@@ -244,8 +268,6 @@ def main(*argcs,**kwargs):
     server.events.subscribe(webserve_logger.handle_event)
     webserve_log_records = webserve_logger.records
     config['iface']['get_webserve_log_records'] = lambda: webserve_log_records
-
-    # print(f'{STDOUT_COLOR_GREEN}starting webserver at {config.get("http_address")}{STDOUT_COLOR_RESET}')
 
     launch_browser_for_mode(args.browser, f'{config.get("http_address")}/')
     server.run()

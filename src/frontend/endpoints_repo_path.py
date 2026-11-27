@@ -19,8 +19,8 @@ from .common_functions import JSONEncoder, get_matching_endpoint
 
 
 
-def not_found(net_request_handler,config:dict,added_data=None):
-    WebResponse = config.get('iface').get('WebResponse')
+def not_found(net_request_handler, event_data: dict, app_data: dict):
+    WebResponse = app_data.get('iface').get('WebResponse')
     path_with_query = net_request_handler.path
     path_parsed = f'{urlparse(path_with_query).path}'
     payload = {'status':'error','error':f'Can\'t handle repo endpoint, path or resource not found: {path_parsed}'}
@@ -33,7 +33,7 @@ def not_found(net_request_handler,config:dict,added_data=None):
 
 
 
-def handle_gitignore(net_request_handler, config: dict,added_data=None):
+def handle_gitignore(net_request_handler, event_data: dict, app_data: dict):
     def read(fname):
         if not Path(fname).is_file():
             raise FileNotFoundError(f'{fname}": file not found"')
@@ -44,8 +44,8 @@ def handle_gitignore(net_request_handler, config: dict,added_data=None):
         with open(fname,'w',encoding='utf-8') as f:
             txt = f.write(txt)
             return txt
-    WebResponse = config.get('iface').get('WebResponse')
-    fname = Path(config.get("git_directory")).resolve() / 'info' / 'exclude'
+    WebResponse = app_data.get('iface').get('WebResponse')
+    fname = Path(app_data.get("git_directory")).resolve() / 'info' / 'exclude'
     method = net_request_handler.command
     if method=='GET':
         payload = read(fname)
@@ -91,7 +91,7 @@ def handle_gitignore(net_request_handler, config: dict,added_data=None):
             headers = [],
         )
 
-def handle_gitattributes(net_request_handler, config: dict,added_data=None):
+def handle_gitattributes(net_request_handler, event_data: dict, app_data: dict):
     def read(fname):
         if not Path(fname).is_file():
             raise FileNotFoundError(f'{fname}": file not found"')
@@ -102,8 +102,8 @@ def handle_gitattributes(net_request_handler, config: dict,added_data=None):
         with open(fname,'w',encoding='utf-8') as f:
             txt = f.write(txt)
             return txt
-    WebResponse = config.get('iface').get('WebResponse')
-    fname = Path(config.get("git_directory")).resolve() / 'info' / 'attributes'
+    WebResponse = app_data.get('iface').get('WebResponse')
+    fname = Path(app_data.get("git_directory")).resolve() / 'info' / 'attributes'
     method = net_request_handler.command
     if method=='GET':
         payload = read(fname)
@@ -149,14 +149,14 @@ def handle_gitattributes(net_request_handler, config: dict,added_data=None):
             headers = [],
         )
 
-def handle_is_git_repo(net_request_handler, config: dict,added_data=None):
-    WebResponse = config.get('iface').get('WebResponse')
+def handle_is_git_repo(net_request_handler, event_data: dict, app_data: dict):
+    WebResponse = app_data.get('iface').get('WebResponse')
     def pend_git_repo_status():
         def sanitize_command(command):
             args = [*command]
             assert args[0]=='git', f'Not a git command'
-            git_dir = Path(config.get("git_directory")).resolve()
-            working_tree = Path(config.get("working_tree")).resolve()
+            git_dir = Path(app_data.get("git_directory")).resolve()
+            working_tree = Path(app_data.get("working_tree")).resolve()
             args = [args[0],'--git-dir',git_dir,'--work-tree',working_tree,'--no-pager',*args[1:]]
             return args
         # I am not making it async - should not take long to execute
@@ -199,9 +199,9 @@ def handle_is_git_repo(net_request_handler, config: dict,added_data=None):
             headers = [],
         )
 
-def handle_fspath(net_request_handler, config: dict,added_data=None):
-    path_fs = Path(added_data).resolve()
-    WebResponse = config.get('iface').get('WebResponse')
+def handle_fspath(net_request_handler, event_data: dict, app_data: dict):
+    path_fs = Path(event_data['path_fs']).resolve()
+    WebResponse = app_data.get('iface').get('WebResponse')
     method = net_request_handler.command
     if method=='HEAD':
         if not path_fs.exists():
@@ -248,22 +248,25 @@ def handle_fspath(net_request_handler, config: dict,added_data=None):
 
 
 
-def handle_fspath_worktingree(net_request_handler, config: dict,added_data=None):
-    path_fs = Path(config.get("working_tree")).resolve()
-    return handle_fspath(net_request_handler,config,added_data=path_fs)
+def handle_fspath_worktingree(net_request_handler, event_data: dict, app_data: dict):
+    path_fs = Path(app_data.get("working_tree")).resolve()
+    event_data['path_fs'] = path_fs
+    return handle_fspath(net_request_handler, event_data, app_data)
 
-def handle_fspath_gitdirectory(net_request_handler, config: dict,added_data=None):
-    path_fs = Path(config.get("git_directory")).resolve()
-    return handle_fspath(net_request_handler,config,added_data=path_fs)
+def handle_fspath_gitdirectory(net_request_handler, event_data: dict, app_data: dict):
+    path_fs = Path(app_data.get("git_directory")).resolve()
+    event_data['path_fs'] = path_fs
+    return handle_fspath(net_request_handler, event_data, app_data)
 
-def handle_fspath_gitdirectory_parent(net_request_handler, config: dict,added_data=None):
-    path_fs = Path(config.get("git_directory_location")).resolve()
-    return handle_fspath(net_request_handler,config,added_data=path_fs)
+def handle_fspath_gitdirectory_parent(net_request_handler, event_data: dict, app_data: dict):
+    path_fs = Path(app_data.get("git_directory_location")).resolve()
+    event_data['path_fs'] = path_fs
+    return handle_fspath(net_request_handler, event_data, app_data)
 
-def handle_git_list_pack_files(net_request_handler, config: dict,added_data=None):
-    WebResponse = config.get('iface').get('WebResponse')
+def handle_git_list_pack_files(net_request_handler, event_data: dict, app_data: dict):
+    WebResponse = app_data.get('iface').get('WebResponse')
     method = net_request_handler.command
-    path_git_repo = Path(config.get("git_directory")).resolve()
+    path_git_repo = Path(app_data.get("git_directory")).resolve()
     path_fs = path_git_repo / 'objects' / 'pack'
     if method=='GET':
         files = [ f'{f.relative_to(path_git_repo)}' for f in path_fs.rglob("*.idx") ]
@@ -288,7 +291,7 @@ endpoints = {
     '/git-ls-pack-files': handle_git_list_pack_files,
 }
 
-def handle_request_repo_endpoint(net_request_handler, config: dict,added_data=None):
+def handle_request_repo_endpoint(net_request_handler, event_data: dict, app_data: dict):
     path_with_query = net_request_handler.path
     path_parsed = f'{urlparse(path_with_query).path}'
     path = path_parsed.split('/')
@@ -298,8 +301,8 @@ def handle_request_repo_endpoint(net_request_handler, config: dict,added_data=No
     else:
         renderer = not_found
     try:
-        return renderer(net_request_handler,config,added_data)
+        return renderer(net_request_handler, event_data, app_data)
     except FileNotFoundError:
-        return not_found(net_request_handler,config,added_data)
+        return not_found(net_request_handler, event_data, app_data)
     except Exception as e:
         raise e # for readability - to make it clear any exception normally passes up to webserver engine

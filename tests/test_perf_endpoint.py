@@ -33,7 +33,7 @@ def _request(path):
 
 
 def test_perf_index_lists_resources():
-    resp = handle_perf(_request('/perf'), _config())
+    resp = handle_perf(_request('/perf'), {}, _config())
     assert resp.status_code == 200
     payload = json.loads(resp.body)
     assert payload['resources']['cli_jobs'] == '/perf/cli_jobs'
@@ -44,31 +44,31 @@ def test_perf_cli_jobs_returns_stats():
     def stats():
         return {'jobs_count': 3, 'total_bytes': 100}
 
-    resp = handle_perf(_request('/perf/cli_jobs'), _config(jobs_stats=stats))
+    resp = handle_perf(_request('/perf/cli_jobs'), {}, _config(jobs_stats=stats))
     assert resp.status_code == 200
     assert json.loads(resp.body) == {'jobs_count': 3, 'total_bytes': 100}
 
 
 def test_perf_cli_jobs_without_stats_returns_error():
-    resp = handle_perf(_request('/perf/cli_jobs'), _config(jobs_stats=None))
+    resp = handle_perf(_request('/perf/cli_jobs'), {}, _config(jobs_stats=None))
     assert resp.status_code == 200
     assert json.loads(resp.body)['status'] == 'error'
 
 
 def test_perf_network_returns_log_records():
     records = [{'event': 'request', 'path': '/health'}]
-    resp = handle_perf(_request('/perf/network'), _config(log_records=records))
+    resp = handle_perf(_request('/perf/network'), {}, _config(log_records=records))
     assert resp.status_code == 200
     assert json.loads(resp.body) == records
 
 
 def test_perf_network_without_getter_returns_empty():
-    resp = handle_perf(_request('/perf/network'), _config())
+    resp = handle_perf(_request('/perf/network'), {}, _config())
     assert resp.status_code == 200
     assert json.loads(resp.body) == []
 
 
 def test_perf_unknown_resource_returns_404():
-    resp = handle_perf(_request('/perf/nope'), _config())
+    resp = handle_perf(_request('/perf/nope'), {}, _config())
     assert resp.status_code == 404
     assert json.loads(resp.body)['status'] == 'error'

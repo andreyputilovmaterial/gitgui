@@ -109,9 +109,9 @@ class ChunkedReader:
 
 
 
-def handle_textconv_request(net_request_handler, config: dict,added_data=None):
-    WebResponse = config.get('iface').get('WebResponse')
-    call_textconv_from_stream = config.get('iface').get('textconv_from_stream')
+def handle_textconv_request(net_request_handler, event_data: dict, app_data: dict):
+    WebResponse = app_data.get('iface').get('WebResponse')
+    call_textconv_from_stream = app_data.get('iface').get('textconv_from_stream')
 
     parsed = urlparse(net_request_handler.path)
     method = net_request_handler.command

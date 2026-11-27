@@ -423,6 +423,21 @@ detail view (`history-revision`).
 
 ## Last state
 
+- webserve contract change (2026-11-26): webserve no longer passes app config to
+  endpoint handlers; the handler contract is now
+  `renderer(net_request_handler, event_data, app_data)`. webserve calls
+  `renderer(self, event_data)` where `event_data` is a per-request dict (empty
+  for a plain request; 404/403 status-code renderers get `{'msg': <exception>}`).
+  The app binds its config as `app_data` via `functools.partial` in
+  `src/main_gitgui_program.py`:
+  `{pattern: partial(handler, app_data=config) for pattern, handler in endpoints.items()}`.
+  In `src/frontend` handlers `config`→`app_data` and `added_data`→`event_data`;
+  the old scalar `added_data` payloads (asset bytes, filesystem path, `is_binary`)
+  now live as `event_data` dict fields. `src/endpoints.py` and the JS frontend
+  are unchanged. The webserve submodule documents this in
+  `src/webserver_engine/webserve/docs/maintenance-log.md`. webinput is
+  intentionally not updated (it vendors its own webserve copy).
+
 - Frontend files list (2026-11-13): raised the container-query breakpoint that
   hides the **file size + modified-at** columns in
   `src/frontend/app_js/src/app/page_files_local_list/style.css` from

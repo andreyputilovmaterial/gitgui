@@ -48,12 +48,13 @@ def detect_content_type(path):
         content_type = 'image/svg+xml'
     return content_type
 
-def render_payload(net_request_handler, config: dict,added_data=None,is_binary=False):
-    WebResponse = config.get('iface').get('WebResponse')
+def render_payload(net_request_handler, event_data: dict, app_data: dict):
+    WebResponse = app_data.get('iface').get('WebResponse')
     path_with_query = net_request_handler.path
     path_parsed = f'{urlparse(path_with_query).path}'
     content_type = detect_content_type(path_parsed)
-    payload = added_data
+    payload = event_data.get('payload')
+    is_binary = event_data.get('is_binary', False)
     return WebResponse(
         status_code = 200,
         content_type = content_type, #'text/css',
@@ -64,40 +65,40 @@ def render_payload(net_request_handler, config: dict,added_data=None,is_binary=F
 
 
 
-def render_assets_common_css(net_request_handler, config: dict,added_data=None):
-    payload = common_css
-    return render_payload(net_request_handler,config,added_data=payload)
+def render_assets_common_css(net_request_handler, event_data: dict, app_data: dict):
+    event_data['payload'] = common_css
+    return render_payload(net_request_handler, event_data, app_data)
 
-def render_assets_normalize_css(net_request_handler, config: dict,added_data=None):
-    payload = normalize_css
-    return render_payload(net_request_handler,config,added_data=payload)
+def render_assets_normalize_css(net_request_handler, event_data: dict, app_data: dict):
+    event_data['payload'] = normalize_css
+    return render_payload(net_request_handler, event_data, app_data)
 
-def render_assets_common_js(net_request_handler, config: dict,added_data=None):
-    payload = common_js
-    return render_payload(net_request_handler,config,added_data=payload)
+def render_assets_common_js(net_request_handler, event_data: dict, app_data: dict):
+    event_data['payload'] = common_js
+    return render_payload(net_request_handler, event_data, app_data)
 
-def render_assets_app_js(net_request_handler, config: dict,added_data=None):
-    payload = app_js
-    return render_payload(net_request_handler,config,added_data=payload)
+def render_assets_app_js(net_request_handler, event_data: dict, app_data: dict):
+    event_data['payload'] = app_js
+    return render_payload(net_request_handler, event_data, app_data)
 
-def render_assets_project_specific_styles_css(net_request_handler, config: dict,added_data=None):
-    payload = project_specific_styles_css
-    return render_payload(net_request_handler,config,added_data=payload)
+def render_assets_project_specific_styles_css(net_request_handler, event_data: dict, app_data: dict):
+    event_data['payload'] = project_specific_styles_css
+    return render_payload(net_request_handler, event_data, app_data)
 
-def render_assets_vendorlibs_vue_js(net_request_handler, config: dict,added_data=None):
-    payload = vendorlibs_vue_js
-    return render_payload(net_request_handler,config,added_data=payload)
-def render_assets_vendorlibs_marked_js(net_request_handler, config: dict,added_data=None):
-    payload = vendorlibs_marked_js
-    return render_payload(net_request_handler,config,added_data=payload)
-def render_assets_vendorlibs_dompurify_js(net_request_handler, config: dict,added_data=None):
-    payload = vendorlibs_dompurify_js
-    return render_payload(net_request_handler,config,added_data=payload)
-def render_assets_vendorlibs_vue_router_js(net_request_handler, config: dict,added_data=None):
-    payload = vendorlibs_vue_router_js
-    return render_payload(net_request_handler,config,added_data=payload)
-def render_assets_vendorlibs_font_ibmplexsans(net_request_handler, config: dict,added_data=None):
-    WebResponse = config.get('iface').get('WebResponse')
+def render_assets_vendorlibs_vue_js(net_request_handler, event_data: dict, app_data: dict):
+    event_data['payload'] = vendorlibs_vue_js
+    return render_payload(net_request_handler, event_data, app_data)
+def render_assets_vendorlibs_marked_js(net_request_handler, event_data: dict, app_data: dict):
+    event_data['payload'] = vendorlibs_marked_js
+    return render_payload(net_request_handler, event_data, app_data)
+def render_assets_vendorlibs_dompurify_js(net_request_handler, event_data: dict, app_data: dict):
+    event_data['payload'] = vendorlibs_dompurify_js
+    return render_payload(net_request_handler, event_data, app_data)
+def render_assets_vendorlibs_vue_router_js(net_request_handler, event_data: dict, app_data: dict):
+    event_data['payload'] = vendorlibs_vue_router_js
+    return render_payload(net_request_handler, event_data, app_data)
+def render_assets_vendorlibs_font_ibmplexsans(net_request_handler, event_data: dict, app_data: dict):
+    WebResponse = app_data.get('iface').get('WebResponse')
     payload_dict = _ASSETS_VENDORLIBS_FONTS_IBMPLEXSANS
     payload_dict = { propname: propvalue for propname,propvalue in payload_dict }
     path_with_query = net_request_handler.path
@@ -110,15 +111,11 @@ def render_assets_vendorlibs_font_ibmplexsans(net_request_handler, config: dict,
             body = '',
             headers = [],
         )
-    payload = payload_dict.get(path)
-    return render_payload(
-        net_request_handler,
-        config,
-        added_data = payload,
-        is_binary = True,
-    )
-def render_assets_vendorlibs_font_ibmplexmono(net_request_handler, config: dict,added_data=None):
-    WebResponse = config.get('iface').get('WebResponse')
+    event_data['payload'] = payload_dict.get(path)
+    event_data['is_binary'] = True
+    return render_payload(net_request_handler, event_data, app_data)
+def render_assets_vendorlibs_font_ibmplexmono(net_request_handler, event_data: dict, app_data: dict):
+    WebResponse = app_data.get('iface').get('WebResponse')
     payload_dict = _ASSETS_VENDORLIBS_FONTS_IBMPLEXMONO
     payload_dict = { propname: propvalue for propname,propvalue in payload_dict }
     path_with_query = net_request_handler.path
@@ -131,15 +128,11 @@ def render_assets_vendorlibs_font_ibmplexmono(net_request_handler, config: dict,
             body = '',
             headers = [],
         )
-    payload = payload_dict.get(path)
-    return render_payload(
-        net_request_handler,
-        config,
-        added_data = payload,
-        is_binary = True,
-    )
-def render_assets_vendorlibs_font_remixicon(net_request_handler, config: dict,added_data=None):
-    WebResponse = config.get('iface').get('WebResponse')
+    event_data['payload'] = payload_dict.get(path)
+    event_data['is_binary'] = True
+    return render_payload(net_request_handler, event_data, app_data)
+def render_assets_vendorlibs_font_remixicon(net_request_handler, event_data: dict, app_data: dict):
+    WebResponse = app_data.get('iface').get('WebResponse')
     payload_dict = _ASSETS_VENDORLIBS_FONTS_REMIXICON
     payload_dict = { propname: propvalue for propname,propvalue in payload_dict }
     path_with_query = net_request_handler.path
@@ -152,13 +145,9 @@ def render_assets_vendorlibs_font_remixicon(net_request_handler, config: dict,ad
             body = '',
             headers = [],
         )
-    payload = payload_dict.get(path)
-    return render_payload(
-        net_request_handler,
-        config,
-        added_data = payload,
-        is_binary = True,
-    )
+    event_data['payload'] = payload_dict.get(path)
+    event_data['is_binary'] = True
+    return render_payload(net_request_handler, event_data, app_data)
 
 
 endpoints = {
@@ -177,8 +166,8 @@ endpoints = {
 }
 
 
-def renderer_assets(net_request_handler, config: dict,added_data=None):
-    WebResponse = config.get('iface').get('WebResponse')
+def renderer_assets(net_request_handler, event_data: dict, app_data: dict):
+    WebResponse = app_data.get('iface').get('WebResponse')
     def not_found(*args,**argv):
         payload = f'Resource not found: {repr(net_request_handler.path)}'
         return WebResponse(
@@ -205,7 +194,7 @@ def renderer_assets(net_request_handler, config: dict,added_data=None):
     else:
         renderer = not_found
     try:
-        result = renderer(net_request_handler,config,added_data)
+        result = renderer(net_request_handler, event_data, app_data)
         if method in ('HEAD',):
             result.body = None
         return result

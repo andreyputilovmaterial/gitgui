@@ -13,14 +13,14 @@ from .common_functions import JSONEncoder
 
 
 known_namespaces = {
-    'worktree': lambda config: config.get("working_tree"),
-    'gitdir': lambda config: config.get("git_directory"),
-    'pack': lambda config: str(Path(config.get("git_directory")) / 'objects' / 'pack'),
+    'worktree': lambda app_config: app_config.get("working_tree"),
+    'gitdir': lambda app_config: app_config.get("git_directory"),
+    'pack': lambda app_config: str(Path(app_config.get("git_directory")) / 'objects' / 'pack'),
 }
 
 
 
-def resolve_namespace(path,config):
+def resolve_namespace(path,app_data):
     matches = re.match(r'^(\w+):(.*)$',path)
     if not matches:
         raise Exception(f'path must be formed as namespace:/path/within/namespace.ext definition: {path}')
@@ -28,20 +28,20 @@ def resolve_namespace(path,config):
     namespace_resolver = known_namespaces.get(namespace,None)
     if not namespace_resolver:
         raise Exception(f'namespace not supported: {namespace_resolver}')
-    namespace_root_path = Path(namespace_resolver(config))
+    namespace_root_path = Path(namespace_resolver(app_data))
     return namespace_root_path, namespace_root_path / path_within
 
 
 
 
-def handle_request_files_endpoint(net_request_handler, config: dict,added_data=None):
-    WebResponse = config.get('iface').get('WebResponse')
+def handle_request_files_endpoint(net_request_handler, event_data: dict, app_data: dict):
+    WebResponse = app_data.get('iface').get('WebResponse')
     path_with_query = net_request_handler.path
     path_parsed = f'{urlparse(path_with_query).path}'
     path = [ unquote(p) for p in path_parsed.split('/') ]
     method = net_request_handler.command
     resource_identifier = '/'.join(path[2:])
-    namespace_root, file_path = resolve_namespace(resource_identifier,config)
+    namespace_root, file_path = resolve_namespace(resource_identifier,app_data)
 
     @dataclass
     class FileInfo:

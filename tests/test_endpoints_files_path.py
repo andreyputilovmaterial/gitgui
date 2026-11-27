@@ -37,7 +37,7 @@ def _request(path, command='GET'):
 
 def test_browse_missing_path_returns_404(tmp_path):
     resp = handle_request_files_endpoint(
-        _request('/browse/worktree:no/such/path'), _config(tmp_path)
+        _request('/browse/worktree:no/such/path'), {}, _config(tmp_path)
     )
     assert resp.status_code == 404
     payload = json.loads(resp.body)
@@ -49,7 +49,7 @@ def test_browse_directory_lists_children(tmp_path):
     (tmp_path / 'a.txt').write_text('hi')
     (tmp_path / 'sub').mkdir()
     resp = handle_request_files_endpoint(
-        _request('/browse/worktree:'), _config(tmp_path)
+        _request('/browse/worktree:'), {}, _config(tmp_path)
     )
     assert resp.status_code == 200
     payload = json.loads(resp.body)
@@ -60,7 +60,7 @@ def test_browse_directory_lists_children(tmp_path):
 def test_browse_file_returns_info(tmp_path):
     (tmp_path / 'a.txt').write_text('hi')
     resp = handle_request_files_endpoint(
-        _request('/browse/worktree:a.txt'), _config(tmp_path)
+        _request('/browse/worktree:a.txt'), {}, _config(tmp_path)
     )
     assert resp.status_code == 200
     payload = json.loads(resp.body)
@@ -70,7 +70,7 @@ def test_browse_file_returns_info(tmp_path):
 
 def test_browse_size_missing_returns_404(tmp_path):
     resp = handle_request_files_endpoint(
-        _request('/browse/worktree:missing', command='SIZE'), _config(tmp_path)
+        _request('/browse/worktree:missing', command='SIZE'), {}, _config(tmp_path)
     )
     assert resp.status_code == 404
 
@@ -78,7 +78,7 @@ def test_browse_size_missing_returns_404(tmp_path):
 def test_browse_size_on_file_returns_400(tmp_path):
     (tmp_path / 'a.txt').write_text('hi')
     resp = handle_request_files_endpoint(
-        _request('/browse/worktree:a.txt', command='SIZE'), _config(tmp_path)
+        _request('/browse/worktree:a.txt', command='SIZE'), {}, _config(tmp_path)
     )
     assert resp.status_code == 400
 
@@ -86,7 +86,7 @@ def test_browse_size_on_file_returns_400(tmp_path):
 def test_browse_size_on_directory_returns_size(tmp_path):
     (tmp_path / 'a.txt').write_text('hello')
     resp = handle_request_files_endpoint(
-        _request('/browse/worktree:', command='SIZE'), _config(tmp_path)
+        _request('/browse/worktree:', command='SIZE'), {}, _config(tmp_path)
     )
     assert resp.status_code == 200
     assert json.loads(resp.body) == 5
@@ -97,7 +97,7 @@ def test_browse_head_on_directory_returns_size_header(tmp_path):
     (tmp_path / 'sub').mkdir()
     (tmp_path / 'sub' / 'b.txt').write_text('12345')
     resp = handle_request_files_endpoint(
-        _request('/browse/worktree:', command='HEAD'), _config(tmp_path)
+        _request('/browse/worktree:', command='HEAD'), {}, _config(tmp_path)
     )
     assert resp.status_code == 200
     assert ('X-Resource-Size', '10') in resp.headers
@@ -106,7 +106,7 @@ def test_browse_head_on_directory_returns_size_header(tmp_path):
 def test_browse_head_on_file_returns_size_header(tmp_path):
     (tmp_path / 'a.txt').write_text('hello')
     resp = handle_request_files_endpoint(
-        _request('/browse/worktree:a.txt', command='HEAD'), _config(tmp_path)
+        _request('/browse/worktree:a.txt', command='HEAD'), {}, _config(tmp_path)
     )
     assert resp.status_code == 200
     assert ('X-Resource-Size', '5') in resp.headers
@@ -114,6 +114,6 @@ def test_browse_head_on_file_returns_size_header(tmp_path):
 
 def test_browse_head_missing_returns_404(tmp_path):
     resp = handle_request_files_endpoint(
-        _request('/browse/worktree:missing', command='HEAD'), _config(tmp_path)
+        _request('/browse/worktree:missing', command='HEAD'), {}, _config(tmp_path)
     )
     assert resp.status_code == 404

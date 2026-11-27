@@ -428,6 +428,21 @@ detail view (`history-revision`).
 
 ## Last state
 
+- webserve error-delivery config bucket (2026-11-27, submodule): the single
+  `security['deliver_exception']` switch is replaced by an optional
+  `config['error']` dict — `show_handler_errors` (default `True`, deliver the
+  message in the 503 response for an exception inside an endpoint handler),
+  `show_any_errors` (default `True`, deliver the message for webserve's own
+  exceptions; also the master switch for handler errors), and
+  `show_errors_full_stacktrace` (default `False`, send the full traceback
+  instead of `str(exception)`). Handler exceptions are wrapped in a new
+  `ErrorWebserveHandlerCarriedError` (cause kept) so the 503 branch can gate
+  them on `show_handler_errors`; the 404/403/400/413/414/431 status-code
+  exceptions are control flow (harmless message always delivered, never a stack
+  trace), and `WebserveInternalError` is renamed `ErrorWebserveInternalError`.
+  The gitgui caller passes no `error` key, so its behavior is unchanged.
+  Committed + pushed in the submodule (2026-11-27).
+
 - Moved webserve's own tests into the submodule (2026-11-27): the pure-webserve
   `tests/test_webserve_logging_config.py` and `tests/test_webserve_security.py`,
   plus the two webserve-specific tests from `tests/test_webserve_logging.py`
@@ -468,8 +483,7 @@ detail view (`history-revision`).
   `max_chunk_size`, `max_request_body_length` (Content-Length bodies only),
   `max_num_headers`, `max_request_line_size`, `max_header_size`,
   `max_headers_size` (all default unset = unlimited, so existing callers behave
-  identically) and `deliver_exception` (default `True`; `False` sends a fixed
-  "Internal server error" on 503 instead of the exception message). Unconditional guards were
+  identically). Unconditional guards were
   also added: CR/LF in any response header is rejected (`send_header` +
   pre-flight), and Content-Length / Transfer-Encoding inconsistency
   (conflicting/duplicate/non-integer/negative `Content-Length`, `TE`+`CL`, any

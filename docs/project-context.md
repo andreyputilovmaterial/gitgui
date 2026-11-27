@@ -428,6 +428,15 @@ detail view (`history-revision`).
 
 ## Last state
 
+- webinput adopted the webserve contract changes (2026-11-27): its vendored
+  `src/lib/webserve` submodule is bumped to `dfeb0b9` (v2.000.000), and its code
+  now follows the new handler contract (`renderer(net_request_handler,
+  event_data)`; 404/403 msg in `event_data['msg']`) and the single-config-arg
+  `Webserver(config)` constructor (`is_threading`/`logging_enabled` are config
+  keys). `src/main_gitgui_project_selector.py` needed no changes (it only calls
+  `webinput(...)` with `skin`/`browser_mode`). See webinput's
+  `docs/project-context.md` and `docs/maintenance-log.md`.
+
 - webserve constructor takes a single config arg (2026-11-27): `is_threading` and
   `logging_enabled` moved from separate constructor args into config keys
   (`config['is_threading']`, `config['logging_enabled']`, both default `True`).

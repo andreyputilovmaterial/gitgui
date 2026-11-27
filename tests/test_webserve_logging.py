@@ -1,5 +1,4 @@
-"""Tests for the caller-side webserve event logging (src/helper_webserve_logging.py)
-and the webserve event emitter (src/webserver_engine/webserve/src/events.py)."""
+"""Tests for the caller-side webserve event logging (src/helper_webserve_logging.py)."""
 
 import json
 import logging
@@ -11,8 +10,6 @@ from src.helper_webserve_logging import (
     WebserveLogger,
     logger,
 )
-from src.webserver_engine.webserve.src.events import WebserveEvents
-from src.webserver_engine.webserve.src.helper_logger_funcs import Logger
 
 
 @pytest.fixture(autouse=True)
@@ -91,27 +88,3 @@ def test_records_capped_at_max(capsys):
     # oldest 50 were dropped
     assert wl.records[0]["path"] == "/x50"
     assert wl.records[-1]["path"] == f"/x{MAX_LOG_RECORDS + 49}"
-
-
-def test_emit_isolates_failing_listener(capsys):
-    events = WebserveEvents()
-    calls = []
-
-    def bad(_event_name, _payload):
-        raise RuntimeError("listener boom")
-
-    def good(event_name, payload):
-        calls.append((event_name, payload))
-
-    events.subscribe(bad)
-    events.subscribe(good)
-    events.emit("request", {"x": 1})
-
-    assert calls == [("request", {"x": 1})]
-    assert "listener failed" in capsys.readouterr().err
-
-
-def test_logger_disabled_does_not_enqueue():
-    logger_impl = Logger({}, enabled=False)
-    logger_impl.log_network_request("should not be queued")
-    assert logger_impl.message_queue.empty()

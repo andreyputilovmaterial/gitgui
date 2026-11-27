@@ -428,6 +428,20 @@ detail view (`history-revision`).
 
 ## Last state
 
+- Moved webserve's own tests into the submodule (2026-11-27): the pure-webserve
+  `tests/test_webserve_logging_config.py` and `tests/test_webserve_security.py`,
+  plus the two webserve-specific tests from `tests/test_webserve_logging.py`
+  (`test_emit_isolates_failing_listener`, `test_logger_disabled_does_not_enqueue`),
+  now live in `src/webserver_engine/webserve/tests/` — a package
+  (`tests/__init__.py`) with relative imports (`from ..src.… import …`) and a new
+  `requirements-dev.txt` (pytest/pytest-html), the same convention as the
+  `webinput`/`py_js_bundler` submodules, so they also run when webserve is cloned
+  standalone. `tests/test_webserve_logging.py` now keeps only the 4 caller-side
+  tests for gitgui's `src/helper_webserve_logging.py`. Verified: root
+  `pytest -q` → 955 passed / 1 skipped / 11 xfailed (no new basename collision);
+  webserve standalone (copied to /tmp) → 24 passed. The submodule's new files are
+  uncommitted (no commit requested).
+
 - webserve naming cleanup (2026-11-27, submodule): `HTTPBodyLimitedReader`
   renamed to `HTTPBodyFixedLengthReader`; comments/docstrings that described a
   `Content-Length` body as "limited" now say "fixed length framing".

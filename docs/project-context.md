@@ -440,6 +440,13 @@ detail view (`history-revision`).
 
 ## Last state
 
+- MarkItDown textconv error-message grammar (2026-12-05): fixed the
+  ungrammatical "will not be able to wide range of files" in
+  `src/textconv/processors/markitdown/__init__.py` →
+  "wide range of file formats cannot currently be processed"; removed the stale
+  commented-out `textconv(data, filename)` block (and the dead `# import
+  tempfile`) that carried the same wording.
+
 - Records filter collapse toggle (2026-12-05): added a "Hide/Show filtering"
   link to `<component-filter-records-form>` (new `initiallyCollapsed` prop);
   welcome-page compact lists and the git-status modal now start collapsed, while

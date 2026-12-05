@@ -1,6 +1,5 @@
 
 
-# import tempfile
 from pathlib import Path
 from io import BytesIO
 
@@ -30,23 +29,9 @@ def consume_all_and_emit_as_chunks(buffer):
 
 
 
-# def textconv(data,filename):
-#     if not markitdown_import_success:
-#         return f'TEXTCONV MarkItDown: Markitdown module is not available - will not be able to wide range of files ({markitdown_import_error})'
-#     with tempfile.TemporaryDirectory() as tmp_dir:
-#         temp_filename = Path(tmp_dir) / Path(filename).name
-#         with open(temp_filename,'wb') as f:
-#             f.write(data)
-#         try:
-#             md = MarkItDown()
-#             result = md.convert(temp_filename)
-#             return result.text_content
-#         except Exception as e:
-#             return f'TEXTCONV MarkItDown: failed when converting to text: "{e}"'
-
 def textconv(inpFile,filename):
     if not markitdown_import_success:
-        raise Exception( f'TEXTCONV MarkItDown: Markitdown module is not available - will not be able to wide range of files ({markitdown_import_error})' )
+        raise Exception( f'TEXTCONV MarkItDown: MarkItDown module is not available - wide range of file formats cannot currently be processed ({markitdown_import_error})' )
     md = MarkItDown()
     # file = BytesIO(inpFile.read())
     file = BytesIO()

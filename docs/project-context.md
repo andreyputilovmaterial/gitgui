@@ -602,6 +602,17 @@ requirements are met.
 
 Decisions and events with ongoing relevance, newest first.
 
+- (2026-12-06) **File viewer: "show all headers" link.** Below the "Textconv
+  processor: …" line in `window_fileviewer` there is now a muted `#444`,
+  underline-free link "show all headers"; on hover it transitions to the standard
+  link color (`--mdm-color-link`, `var(--mdm-transition)`), and on click it is
+  replaced by the raw textconv header lines (`contentHeaders`, one `<div>` per
+  line) so the `extension`/`magic`/`type`/`bytes_consumed`/`hash` values are
+  inspectable in place. The header list is indented and padded like the revision
+  files view's `.revision-info` block (no bottom margin). Classes:
+  `.mdm-git-gui-fileview-headers-toggle`, `.mdm-git-gui-fileview-headers`, and
+  `.mdm-git-gui-fileview-header` in `window_fileviewer/style.css`.
+
 - (2026-12-06) **libmagic is optional; `python-magic` is only its wrapper.** Root
   `requirements.txt` includes `python-magic`, but that pip package is a thin
   ctypes wrapper over the native `libmagic` shared library, which pip does **not**

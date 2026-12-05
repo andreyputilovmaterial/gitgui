@@ -32,3 +32,22 @@
 .mdm-textconv-failed .mdm-git-gui-filecontents {
   color: #661111;
 }
+
+.mdm-git-gui-fileview-headers-toggle {
+  display: inline-block;
+  color: #444;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--mdm-transition);
+}
+.mdm-git-gui-fileview-headers-toggle:hover {
+  color: var(--mdm-color-link);
+}
+
+.mdm-git-gui-fileview-headers {
+  padding-left: var(--mdm-space);
+}
+.mdm-git-gui-fileview-headers .mdm-git-gui-fileview-header {
+  padding: 2px 0;
+  overflow-wrap: anywhere;
+}

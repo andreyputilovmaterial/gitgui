@@ -425,8 +425,23 @@ detail view (`history-revision`).
   grid items). The layout resolves against the nearest ancestor `container-type`
   (page root / `.mdm-ui-pages` / modal wrapper), which every consumer already
   provides.
+- Collapse toggle (2026-12-05): the filter box can be hidden down to a single
+  toggle link via a new `initiallyCollapsed` prop (default `false` = expanded).
+  The toggle is a bare muted link (`#555`, hover → `--mdm-color-link`, hover only
+  — `:focus` deliberately does not highlight) absolutely positioned in the
+  banner's top-right padding corner, so it never moves between states; the
+  collapsed banner keeps its padding but drops its border to transparent. Default-collapsed consumers: the welcome-page compact lists
+  (`page_files_local_list/component_records_compact.js`,
+  `page_revisions_list/component_records_compact.js`) and the git-status modal
+  (`apptab_welcomeview/component_list_records_from_git_status.js`). Primary
+  lists (Files / History / Disk-usage / revision-files / compare) stay expanded.
 
 ## Last state
+
+- Records filter collapse toggle (2026-12-05): added a "Hide/Show filtering"
+  link to `<component-filter-records-form>` (new `initiallyCollapsed` prop);
+  welcome-page compact lists and the git-status modal now start collapsed, while
+  primary lists stay expanded. Detail in the "Records filter component" section.
 
 - Textconv magic gateway (2026-12-05): every input now passes through a libmagic
   gateway before a processor is chosen. New `src/textconv/detect_magic.py`

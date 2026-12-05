@@ -18,6 +18,10 @@ the filter/sort controls and hands you back the processed list.
   2. Records that **were shown** and then stopped matching are kept in the DOM
      but hidden with CSS (`display: none`), so they can be re-shown instantly.
      After `RECORDS_VISIBILITY_GRACE_MS` (15 s) they are dropped too.
+- A **collapse toggle** link in the box's top-right corner: it collapses the
+  whole box to a single "Show filtering" link (and expands it back). Pass
+  `initiallyCollapsed` to start collapsed — used by lists that are not the
+  page's primary content and by modal windows.
 
 ## Props
 
@@ -28,6 +32,7 @@ the filter/sort controls and hands you back the processed list.
 | `records`       | array   | The records to filter / sort / paginate. |
 | `needSort`      | boolean | Show the "Sort by" controls. |
 | `recordsPerPage`| number  | Page size. `0` = no pagination (all). Default `25`. |
+| `initiallyCollapsed` | boolean | Start with the filter/sort/paginate box collapsed to just the toggle link. Default `false` (expanded). |
 
 ## Usage — list component
 

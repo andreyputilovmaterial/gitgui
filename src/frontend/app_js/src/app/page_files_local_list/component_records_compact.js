@@ -27,6 +27,7 @@ v-else
   :keyField="'filepath'"
   :records="files"
   :needSort="true"
+  :initiallyCollapsed="true"
 >
   <template #default="{ records }">
     <div class="files-records mdm-ui-records files-records-compact">

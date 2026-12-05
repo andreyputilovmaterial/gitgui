@@ -108,3 +108,33 @@ min-height: 1.3em;
 border: 1px solid transparent;
 border-radius: .18em;
 }
+
+
+/* Collapse/expand toggle. A bare, muted text link absolutely positioned in the
+   banner's top-right padding corner, so it overlays the existing padding (adds
+   no margins/paddings) and never moves when the box is hidden or shown. */
+.mdm-ui-recordsfilter .mdm-ui-recordsfilter-toggle {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  outline: none;
+  color: #555;
+  text-decoration: none;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: color var(--mdm-transition);
+}
+.mdm-ui-recordsfilter .mdm-ui-recordsfilter-toggle:hover {
+  color: var(--mdm-color-link);
+}
+
+/* Collapsed: keep the banner's padding (so the toggle stays put) and drop only
+   the visible border — transparent, so content indents are unchanged. */
+.mdm-ui-recordsfilter.mdm-ui-recordsfilter-collapsed > .mdmreport-banner {
+  border-color: transparent;
+}

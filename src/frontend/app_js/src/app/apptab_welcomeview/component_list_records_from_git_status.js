@@ -87,6 +87,7 @@ const View = {
     :records="records"
     :needSort="true"
     :recordsPerPage="15"
+    :initiallyCollapsed="true"
   >
     <template #default="{ records }">
       <div class="mdm-git-gui-git-status-records git-status-records mdm-ui-records">

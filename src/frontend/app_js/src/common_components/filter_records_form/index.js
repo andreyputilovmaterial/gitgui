@@ -54,11 +54,23 @@ const FormWrapper = {
     'records',
     'keyField',
     'needSort',
-    'recordsPerPage'
+    'recordsPerPage',
+    'initiallyCollapsed'
   ],
   template: `
-<form :class="{'mdm-ui-recordsfilter': true,'mdm-ui-recordsfilter-filtering': true,}" @submit.prevent="handleSubmit">
+<form :class="{
+  'mdm-ui-recordsfilter': true,
+  'mdm-ui-recordsfilter-filtering': true,
+  'mdm-ui-recordsfilter-collapsed': collapsed,
+}" @submit.prevent="handleSubmit">
   <div class="mdmreport-banner mdmreport-controls">
+    <a
+      href="#!"
+      class="mdm-ui-recordsfilter-toggle"
+      :aria-expanded="collapsed ? 'false' : 'true'"
+      @click.prevent="collapsed = !collapsed"
+    >{{ collapsed ? 'Show filtering' : 'Hide filtering' }}</a>
+    <template v-if="!collapsed">
     <div class="mdm-ui-recordsfilter-form mdm-ui-recordsfilter-controls-row">
       <div class="mdmreport-controls-group">
         <div v-for="col in Object.keys(columnsSanitized)" :key="col">
@@ -110,11 +122,12 @@ const FormWrapper = {
         />
       </span>
     </div>
+    </template>
   </div>
   <div class="mdm-ui-recordsfilter-content">
     <slot :records="recordsSorted" />
   </div>
-  <div v-if="pagination.length > 1" class="mdm-ui-recordsfilter-pagination mdm-ui-recordsfilter-pagination-repeat-bottom mdmreport-banner mdmreport-controls">
+  <div v-if="!collapsed && pagination.length > 1" class="mdm-ui-recordsfilter-pagination mdm-ui-recordsfilter-pagination-repeat-bottom mdmreport-banner mdmreport-controls">
     Page: <span class="pagination-page-indices">
       <page-nav
         v-for="p in pagination"
@@ -133,6 +146,9 @@ const FormWrapper = {
   setup(props) {
 
     // const thisId = ref(`mdm_ui_recordsfilter_${genId()}`);
+
+    // Whether the filter + sort + paginate box is collapsed to just the toggle link.
+    const collapsed = ref(!!props.initiallyCollapsed);
 
     const columnsSanitized = computed(() => {
       const columns = {};
@@ -372,6 +388,7 @@ const FormWrapper = {
 
     return {
       handleSubmit,
+      collapsed,
       handleFilterChange,
       handleSortColChange,
       handleSortOrderChange,

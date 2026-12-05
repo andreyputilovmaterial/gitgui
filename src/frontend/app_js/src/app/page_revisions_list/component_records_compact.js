@@ -22,6 +22,7 @@ const Records = {
   :keyField="'hash'"
   :records="historyWithRecordsForWorktreeAndIndex"
   :needSort="true"
+  :initiallyCollapsed="true"
 >
   <template #default="{ records }">
     <div class="history-records mdm-ui-records history-records-compact">

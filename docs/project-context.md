@@ -98,8 +98,11 @@ by `build.sh` via the `pinliner` submodule; runtime assets are embedded as
   `PyYAML`, `markdown-it-py`, `rich`, `pywebview`); it is shipped to `dist/` and
   installed by `run.sh` into the live program's own venv.
 - `src/textconv/processors/*/requirements.txt` are runtime deps: `build.sh` no
-  longer installs them, only copies them into `dist/optional_dependencies/` for
-  `run.sh`.
+  longer installs them; it embeds them inline into the generated `dist` run
+  scripts (`run.sh`, `run_init.sh`, `run_init.bat`) instead of shipping a
+  separate `optional_dependencies/` folder. `build.sh` also brings the two new
+  `run_init.sh` / `run_init.bat` scripts to `dist/`: they only create the venv
+  and install `requirements.txt` + the optional deps (no program launch).
 - Removed dead code from `build_templates.py`: the `BeautifulSoup` import,
   `sanitize_classname`, `wrap_div`, `build_py_dist` (and its `renderers` entry).
   `sanitize` and `build_html_template` are still used (generate `TEMPLATE.py`).
@@ -437,6 +440,18 @@ detail view (`history-revision`).
   `page_revisions_list/component_records_compact.js`) and the git-status modal
   (`apptab_welcomeview/component_list_records_from_git_status.js`). Primary
   lists (Files / History / Disk-usage / revision-files / compare) stay expanded.
+- Optional dependencies inlined into dist scripts + `run_init.sh`/`run_init.bat`
+  (2026-12-05): `build.sh` no longer creates `dist/optional_dependencies/`.
+  `build_templates.py --program transform-run-script` now discovers
+  `src/textconv/processors/*/requirements.txt` and embeds each processor's specs
+  inline into the generated `.sh`/`.bat` scripts (single-quoted `pip install`
+  args in `.sh`, double-quoted in `.bat`, `.bat` written with CRLF) at a
+  `GITGUI-OPTIONAL-DEPENDENCIES` marker. Two new init-only scripts
+  (`example.run_init.sh`, `example.run_init.bat` → `dist/run_init.sh` /
+  `dist/run_init.bat`) create the venv and install `requirements.txt` + optional
+  deps without launching the program.
+
+
 
 ## Last state
 
@@ -932,8 +947,10 @@ detail view (`history-revision`).
 - Brought over/adapted several `.clinerules` from the sibling `apqa` repo:
   commit messages, non-interactive git, dates & time, `common.css` changelog,
   project-context, and optional dependencies.
-- Refactored optional textconv-processor dependencies to the apqa pattern:
-  `build.sh` copies each `src/textconv/processors/*/requirements.txt` into
+- Refactored optional textconv-processor dependencies to the apqa pattern
+  (later superseded — the deps are now embedded inline into the dist scripts,
+  see the "Build scripts & dependency split" section): `build.sh` copies each
+  `src/textconv/processors/*/requirements.txt` into
   `dist/optional_dependencies/` (preserving its path), and
   `build_templates.py --program transform-run-script` rewrites
   `src/textconv/processors` → `optional_dependencies` in the generated

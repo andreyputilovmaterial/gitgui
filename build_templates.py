@@ -485,6 +485,86 @@ def call_bundle_json_program(*argcs,**kwargs):
     # print(f'{script_name}: {STDOUT_COLOR_GREEN}finished at {time_finish} (elapsed {time_finish-time_start}){STDOUT_COLOR_RESET}')
 
 
+OPTIONAL_DEPENDENCIES_MARKER = 'GITGUI-OPTIONAL-DEPENDENCIES'
+
+
+def _optional_requirement_groups(src_root):
+    """Discover per-processor optional requirements in the source tree.
+
+    Returns a list of ``(label, [spec, ...])`` tuples, one per processor
+    ``requirements.txt`` that has at least one non-empty, non-comment line.
+    ``label`` is the processor directory path relative to ``src_root`` (e.g.
+    ``textconv/processors/archive``).
+    """
+    processors = Path(src_root) / 'textconv' / 'processors'
+    groups = []
+    if not processors.is_dir():
+        return groups
+    src_root_path = Path(src_root)
+    for req_path in sorted(processors.rglob('requirements.txt')):
+        label = str(req_path.parent.relative_to(src_root_path)).replace('\\', '/')
+        specs = []
+        for raw in req_path.read_text(encoding='utf-8').splitlines():
+            line = raw.strip()
+            if line and not line.startswith('#'):
+                specs.append(line)
+        if specs:
+            groups.append((label, specs))
+    return groups
+
+
+def _optional_dependencies_block_sh(groups):
+    lines = [
+        '# Install optional per-processor dependencies (best-effort).',
+        '# Each processor\'s requirements are embedded inline; a failure here must not',
+        '# fail the whole run: the affected processor reports its import error when used.',
+    ]
+    # Requirement specs never contain single quotes, so single-quoting is safe.
+    for label, specs in groups:
+        quoted = ' '.join(f"'{spec}'" for spec in specs)
+        lines.append(f'if ! "$pythonexecutable" -m pip install {quoted}; then')
+        lines.append(f'    echo "WARNING: optional dependencies for {label} not installed (the corresponding processor will be unavailable)"')
+        lines.append('fi')
+    return '\n'.join(lines) + '\n'
+
+
+def _optional_dependencies_block_bat(groups):
+    lines = [
+        'REM Install optional per-processor dependencies (best-effort).',
+        'REM Each processor\'s requirements are embedded inline; a failure here must not',
+        'REM fail the whole run: the affected processor reports its import error when used.',
+    ]
+    # In cmd.exe, double quotes make > < | & ( ) literal. Requirement specs never
+    # contain double quotes, %, or !, so double-quoting is safe.
+    for label, specs in groups:
+        quoted = ' '.join(f'"{spec}"' for spec in specs)
+        lines.append(f'"%PYEXE%" -m pip install {quoted}')
+        lines.append(f'IF ERRORLEVEL 1 ECHO WARNING: optional dependencies for {label} not installed - the corresponding processor will be unavailable')
+    return '\n'.join(lines) + '\n'
+
+
+def _inject_optional_dependencies(text, args):
+    groups = _optional_requirement_groups(args.src_root)
+    if args.input.endswith('.bat'):
+        block = _optional_dependencies_block_bat(groups)
+    else:
+        block = _optional_dependencies_block_sh(groups)
+
+    out_lines = []
+    replaced = False
+    for line in text.splitlines(keepends=True):
+        if OPTIONAL_DEPENDENCIES_MARKER in line:
+            out_lines.append(block)
+            replaced = True
+        else:
+            out_lines.append(line)
+    if not replaced:
+        raise ValueError(
+            f'Marker {OPTIONAL_DEPENDENCIES_MARKER!r} not found in {args.input}'
+        )
+    return ''.join(out_lines)
+
+
 def call_transform_run_script_program(*argcs, **kwargs):
     time_start = datetime.now()
     script_name = 'transform run script'
@@ -504,6 +584,12 @@ def call_transform_run_script_program(*argcs, **kwargs):
         help='Destination run script (dist/)',
         type=str,
         required=True
+    )
+    parser.add_argument(
+        '--src-root',
+        help='Source tree root for discovering optional processor requirements',
+        type=str,
+        default='src'
     )
     args = None
     try:
@@ -535,8 +621,13 @@ def call_transform_run_script_program(*argcs, **kwargs):
     result = result.replace('-m src.launcher', 'gitgui_bundle.py')
     result = result.replace(f'dist{sep}gitgui_bundle.py', 'gitgui_bundle.py')
 
-    # 3. optional per-processor dependencies live in optional_dependencies/ in dist/
-    result = result.replace(f'src{sep}textconv{sep}processors', 'optional_dependencies')
+    # 3. embed the per-processor optional dependencies inline (no separate
+    #    optional_dependencies/ folder in dist/)
+    result = _inject_optional_dependencies(result, args)
+
+    if args.output.endswith('.bat'):
+        # Windows batch files are safest with CRLF line endings.
+        result = result.replace('\r\n', '\n').replace('\n', '\r\n')
 
     out_path = Path(args.output)
     out_path.parent.mkdir(parents=True, exist_ok=True)

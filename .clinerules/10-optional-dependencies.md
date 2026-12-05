@@ -11,8 +11,10 @@
   registered; its `textconv` returns/raises a readable error at its start. No
   global import-error machinery.
 - `build.sh` auto-discovers the `requirements.txt` files (plain filesystem
-  search on the source tree, before/outside the bundle) and copies them to
-  `dist/optional_dependencies/` (preserving the path under `src/`); the
-  generated `run.sh` installs them best-effort (failure → WARNING, continue).
-  `transform-run-script` rewrites `src/textconv/processors` →
-  `optional_dependencies` in the dist copy.
+  search on the source tree, before/outside the bundle) and embeds them inline
+  into the generated `dist` scripts (`run.sh`, `run_init.sh`, `run_init.bat`):
+  `build_templates.py --program transform-run-script` reads each
+  `src/textconv/processors/*/requirements.txt` and injects its specs as quoted
+  `pip install` arguments at a marker, so the live script installs them
+  best-effort (failure → WARNING, continue) with no separate
+  `optional_dependencies/` folder.

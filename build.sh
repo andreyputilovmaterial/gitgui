@@ -34,8 +34,9 @@ echo -
 
 
 # textconv processor requirements are runtime dependencies, not dev
-# dependencies: they are installed by the live program's own venv (run.sh),
-# never here. They are still copied into dist/optional_dependencies below.
+# dependencies: they are installed by the live program's own venv (run.sh /
+# run_init.sh / run_init.bat), never here. They are embedded inline into the
+# generated dist scripts (no separate optional_dependencies/ folder).
 
 
 
@@ -155,22 +156,14 @@ echo -
 
 
 
-echo "Bring run.sh and requirements.txt to \"$DIST_DIR\""
+echo "Bring run scripts and requirements.txt to \"$DIST_DIR\""
 cp "requirements.txt" "$DIST_DIR/"
-# Optional per-processor dependencies are copied into
-# dist/optional_dependencies/ (preserving their path under src/) and installed
-# best-effort by the generated run.sh. A missing one is not fatal: the affected
-# processor simply reports its import error when used.
-if [ -d src/textconv/processors ]; then
-    for requirements in $(find src/textconv/processors -type f -name 'requirements.txt' | sort); do
-        rel="${requirements#src/}"
-        dest="$DIST_DIR/optional_dependencies/$rel"
-        mkdir -p "$(dirname "$dest")"
-        echo "copying optional requirements: $requirements -> $dest"
-        cp "$requirements" "$dest"
-    done
-fi
+# Optional per-processor dependencies are no longer copied as separate files:
+# transform-run-script reads src/textconv/processors/*/requirements.txt and
+# embeds them inline into the generated .sh/.bat scripts below.
 "$pythonexecutable" build_templates.py --program transform-run-script --input example.run.sh --output "$DIST_DIR/run.sh"
+"$pythonexecutable" build_templates.py --program transform-run-script --input example.run_init.sh --output "$DIST_DIR/run_init.sh"
+"$pythonexecutable" build_templates.py --program transform-run-script --input example.run_init.bat --output "$DIST_DIR/run_init.bat"
 awk '
     { gsub(/dist[\/\\]/, "") }
     { print }
@@ -184,6 +177,8 @@ cp LICENSE "$DIST_DIR/"
 cp README.md "$DIST_DIR/"
 cp help.md "$DIST_DIR/"
 chmod +x "$DIST_DIR/run.sh"
+chmod +x "$DIST_DIR/run_init.sh"
+chmod +x "$DIST_DIR/run_init.bat"
 chmod +x "$DIST_DIR/run_project_example.bat"
 chmod +x "$DIST_DIR/run_project_example.sh"
 echo "done"

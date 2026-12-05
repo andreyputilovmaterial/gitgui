@@ -35,6 +35,63 @@ Two concepts are easy to conflate, so they are spelled out separately:
 
 ---
 
+## Build/run scripts: inline optional dependencies + add run_init.sh/.bat
+
+- **Requested:** 2026-12-05
+- **Implemented:** 2026-12-05
+- **Where:** `build.sh`, `build_templates.py` (`--program transform-run-script`),
+  `example.run.sh`, new `example.run_init.sh` / `example.run_init.bat`, and the
+  generated `dist/run.sh` / `dist/run_init.sh` / `dist/run_init.bat`.
+
+### What & why
+
+The `dist/` folder no longer ships a separate `optional_dependencies/` tree of
+per-processor `requirements.txt` files. Instead the build step reads each
+`src/<feature>/processors/*/requirements.txt` and embeds its specs **inline**
+into the generated run scripts, so the live venv installs them best-effort with
+no auxiliary files. Two init-only scripts (`run_init.sh`, `run_init.bat`) are
+also produced: they only create the venv and install runtime + optional deps
+without launching the program.
+
+### Input (before)
+
+`build.sh` copied processor requirements into `dist/optional_dependencies/` and
+`transform-run-script` rewrote the source-tree path in `run.sh`:
+
+```bash
+# build.sh
+for requirements in $(find src/textconv/processors -type f -name 'requirements.txt' | sort); do
+    rel="${requirements#src/}"
+    dest="$DIST_DIR/optional_dependencies/$rel"
+    mkdir -p "$(dirname "$dest")"
+    cp "$requirements" "$dest"
+done
+```
+
+### Output (after)
+
+`transform-run-script` inlines each processor's requirements as quoted
+`pip install` arguments at a `GITGUI-OPTIONAL-DEPENDENCIES` marker (single-quoted
+in `.sh`, double-quoted in `.bat`, and `.bat` output is written CRLF). The
+generated `run.sh` contains:
+
+```bash
+if ! "$pythonexecutable" -m pip install 'py7zr>=1.0'; then
+    echo "WARNING: optional dependencies for textconv/processors/archive not installed (...)"
+fi
+```
+
+### Repeat
+
+1. Keep per-feature/processor `requirements.txt` files next to the processor.
+2. In `build.sh`, do **not** copy them to a `dist/optional_dependencies/` tree;
+   pass a `--src-root` to `transform-run-script` and let it discover + inline
+   them into the generated scripts.
+3. Provide an init-only script pair (`run_init.sh` / `run_init.bat`) that
+   creates the venv and installs runtime + optional deps without launching the
+   program, so environment setup can run independently of the program.
+
+
 ## dev_backend.py: color-coded success/failure output (+ TIME_WAIT-safe port check)
 
 - **Requested:** 2026-11-13

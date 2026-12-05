@@ -6,6 +6,8 @@
 
 ## Things to consider, reminders, random thoughts
 
+- On file viewer page, add "show all headers" below "textconv: xxx"
+- When calling files viewer window, make a callback to download the file, and pass it as props to files viewer, and when it shows itself in a modal window, add a button "Download" next to "Close" that calls that callback (with spinner over button until action finishes)
 - consider Tauri
 - (fixed) Running the full backend suite (`pytest -q`) used to fail at collection due to a `test_webserve_logging.py` basename collision between `tests/` and `src/lib/webinput/tests/`. Fixed by making webinput's `tests/` a package and switching its test to a relative import (`from ..src.helper_webserve_logging import ...`), which also makes it import webinput's own `src` instead of the parent's same-named `src` package.
 - adopt filtering of projects in project-selector

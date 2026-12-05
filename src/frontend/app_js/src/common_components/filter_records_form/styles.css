@@ -138,8 +138,26 @@ border-radius: .18em;
   color: var(--mdm-color-link);
 }
 
-/* Collapsed: keep the banner's padding (so the toggle stays put) and drop only
-   the visible border — transparent, so content indents are unchanged. */
+/* Collapsed: the summary line (page/filter info) sits on the left and the
+   "Show filtering" link on the right, on one row. Keep the banner's padding (so
+   the toggle stays put) and drop only the visible border — transparent, so
+   content indents are unchanged. */
 .mdm-ui-recordsfilter.mdm-ui-recordsfilter-collapsed > .mdmreport-banner {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mdm-space-0-5x);
   border-color: transparent;
+}
+.mdm-ui-recordsfilter.mdm-ui-recordsfilter-collapsed .mdm-ui-recordsfilter-toggle {
+  position: static;
+  flex: 0 0 auto;
+}
+.mdm-ui-recordsfilter .mdm-ui-recordsfilter-collapsed-info {
+  color: #444;
+  /* Cancel the banner's 14px padding + 1px border so the collapsed summary
+     lines up flush with the page content edge (the banner has no other content
+     or visible border in this state). */
+  margin: 0 0 0 -15px;
+  line-height: 1.2;
 }

@@ -21,7 +21,9 @@ the filter/sort controls and hands you back the processed list.
 - A **collapse toggle** link in the box's top-right corner: it collapses the
   whole box to a single "Show filtering" link (and expands it back). Pass
   `initiallyCollapsed` to start collapsed — used by lists that are not the
-  page's primary content and by modal windows.
+  page's primary content and by modal windows. When collapsed, the left side
+  shows a one-line summary — `Page <n> of <m>`, plus
+  `filtering: shown <x> of <y>` only while at least one filter is active.
 
 ## Props
 

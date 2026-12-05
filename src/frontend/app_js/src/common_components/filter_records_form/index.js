@@ -29,6 +29,16 @@ export function recordsFilterClasses(componentRecordsFiltData) {
   return componentRecordsFiltData?.cssClasses || [];
 }
 
+// A filter field counts as "active" when its value is not empty. Text columns
+// store `{ text, regex }`; number/datetime columns store `{ from, to }`.
+function hasNonEmptyValue(value) {
+  if (typeof value === 'number')
+    return true;
+  if (typeof value === 'string')
+    return !(/^\s*$/.test(value));
+  return !!value;
+}
+
 
 
 const PageNav = {
@@ -64,6 +74,7 @@ const FormWrapper = {
   'mdm-ui-recordsfilter-collapsed': collapsed,
 }" @submit.prevent="handleSubmit">
   <div class="mdmreport-banner mdmreport-controls">
+    <div v-if="collapsed" class="mdm-ui-recordsfilter-collapsed-info">{{ collapsedInfo }}</div>
     <a
       href="#!"
       class="mdm-ui-recordsfilter-toggle"
@@ -246,7 +257,35 @@ const FormWrapper = {
 
     const recordsShown = computed(()=>props.records.filter(shouldRecordBeShown));
 
+    const hasActiveFilters = computed(() => {
+      return Object.keys(columnsSanitized.value).some(col => {
+        const value = formFields.value.columns[col];
+        const type = columnsSanitized.value[col].type;
+        if (type === 'text') {
+          if (value && typeof value === 'object')
+            return hasNonEmptyValue(value.text);
+          return hasNonEmptyValue(value);
+        }
+        if (value && typeof value === 'object')
+          return hasNonEmptyValue(value.from) || hasNonEmptyValue(value.to);
+        return hasNonEmptyValue(value);
+      });
+    });
+
     const numPages = computed(()=>Math.ceil(recordsShown.value.length/recordsPerPage.value));
+
+    // The one-line summary shown on the left when the box is collapsed: current
+    // page + (only when a filter is active) how many records pass the filter.
+    const collapsedInfo = computed(() => {
+      const page = formFields.value.page + 1;
+      const totalPages = Math.max(1, numPages.value);
+      let text = `Page ${page} of ${totalPages}`;
+      if (hasActiveFilters.value) {
+        text += `; filtering: shown ${recordsShown.value.length} of ${props.records.length}`;
+      }
+      return text;
+    });
+
     watch(numPages, (newNumPages) => {
       if (formFields.value.page >= newNumPages) {
         formFields.value.page = 0;
@@ -396,6 +435,7 @@ const FormWrapper = {
       columnsSanitized,
       pagination,
       recordsSorted,
+      collapsedInfo,
     };
   },
 };

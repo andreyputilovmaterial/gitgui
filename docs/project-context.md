@@ -440,6 +440,17 @@ detail view (`history-revision`).
   `page_revisions_list/component_records_compact.js`) and the git-status modal
   (`apptab_welcomeview/component_list_records_from_git_status.js`). Primary
   lists (Files / History / Disk-usage / revision-files / compare) stay expanded.
+- Collapsed summary (2026-12-05): when the box is collapsed, the banner is a
+  flex row — a muted `#444` summary on the left and the "Show filtering" toggle
+  on the right. The summary always shows `Page <n> of <m>` (current page of
+  total pages); while at least one filter field has a non-empty value it also
+  appends `; filtering: shown <x> of <y>` (records passing the filter / total
+  records). `hasActiveFilters` reads each column's stored filter value (text →
+  `{ text, regex }`, number/datetime → `{ from, to }`); the toggle switches from
+  `position: absolute` to `static` (a flex item) only in the collapsed state.
+  The summary carries `margin-left: -15px` to cancel the banner's 14px padding
+  + 1px border, so it sits flush with the page content edge (the toggle keeps
+  the same right-edge position in both states).
 - Optional dependencies inlined into dist scripts + `run_init.sh`/`run_init.bat`
   (2026-12-05): `build.sh` no longer creates `dist/optional_dependencies/`.
   `build_templates.py --program transform-run-script` now discovers
@@ -454,6 +465,14 @@ detail view (`history-revision`).
 
 
 ## Last state
+
+- Records filter collapsed summary (2026-12-05): in the collapsed/condensed
+  state the banner now shows `Page <n> of <m>` on the left (and, only when a
+  filter is active, `; filtering: shown <x> of <y>`), with the "Show filtering"
+  link staying on the right. Text is `#444`; the summary is pulled 15px left
+  (`margin-left: -15px`) so it aligns flush with the page content edge, while
+  the link keeps its right-edge position in both states. See the "Records filter
+  component" section for the implementation detail.
 
 - Welcome page h2 headings (2026-12-05): the three pane headings on the home
   view ("Current status", "Files", "History") are `<h2>` elements in

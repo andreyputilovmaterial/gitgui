@@ -602,6 +602,19 @@ requirements are met.
 
 Decisions and events with ongoing relevance, newest first.
 
+- (2026-12-06) **libmagic is optional; `python-magic` is only its wrapper.** Root
+  `requirements.txt` includes `python-magic`, but that pip package is a thin
+  ctypes wrapper over the native `libmagic` shared library, which pip does **not**
+  install on macOS/Linux (on Windows `python-magic-bin` bundles the DLL). Without
+  it, `import magic` raises `ImportError` from `magic/loader.py`. This is fine at
+  runtime: `src/textconv/detect_magic.py` degrades gracefully (omits the `magic:`
+  header, falls back to extension + text/binary heuristics). Install with
+  `brew install libmagic` (Apple Silicon: `/opt/homebrew/lib/libmagic.dylib`,
+  which `python-magic`'s loader already probes) to enable MIME-based routing.
+  Also: pytest ≥ 9.1 changed `importorskip`'s default `exc_type` to
+  `ModuleNotFoundError`, so `tests/test_textconv_magic.py` **failed** instead of
+  skipped when libmagic was missing; fixed with `exc_type=ImportError`.
+
 - (2026-12-06) **Fixed empty-file textconv crash.** The `text` processor
   (`src/textconv/processors/text/__init__.py`) builds its incremental decoder
   lazily on the first chunk; a 0-byte file yields no chunks, so `decoder` stayed

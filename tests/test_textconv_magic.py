@@ -66,7 +66,12 @@ def test_graceful_degradation_when_magic_unavailable(monkeypatch):
 
 
 def test_magic_routes_extensionless_file_when_available():
-    magic = pytest.importorskip('magic')
+    # `magic` is importable even when its native libmagic shared library is
+    # missing, but importing it then raises ImportError from the loader. Since
+    # pytest >= 9.1, `importorskip` only skips on ModuleNotFoundError by
+    # default, so request ImportError explicitly to keep this test skipping
+    # (instead of failing) on machines without libmagic.
+    magic = pytest.importorskip('magic', exc_type=ImportError)
     try:
         magic.from_buffer(b'', mime=True)
     except Exception:

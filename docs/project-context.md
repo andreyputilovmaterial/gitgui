@@ -602,6 +602,14 @@ requirements are met.
 
 Decisions and events with ongoing relevance, newest first.
 
+- (2026-12-06) **Fixed empty-file textconv crash.** The `text` processor
+  (`src/textconv/processors/text/__init__.py`) builds its incremental decoder
+  lazily on the first chunk; a 0-byte file yields no chunks, so `decoder` stayed
+  `None` and the final `decoder.decode(b'', final=True)` raised
+  `'NoneType' object has no attribute 'decode'` when viewing an empty file
+  (e.g. `src/__init__.py`). The final flush is now guarded
+  (`if decoder is not None`); regression test in `tests/test_textconv_text.py`.
+
 - (2026-12-06) **Bulk restore: overwrite + safe-extract options.** The
   bulk-restore choose-path modal now resolves `{ dest, overwrite, filterData }`
   instead of a bare path; `component_records.js` builds the tar pipe args

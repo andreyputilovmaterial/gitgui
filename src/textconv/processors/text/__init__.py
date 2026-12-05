@@ -92,5 +92,6 @@ def textconv(file, filename: str):
             except:
                 pass
             raise
-    txt += decoder.decode(b'',final=True)
+    if decoder is not None:
+        txt += decoder.decode(b'',final=True)
     return txt

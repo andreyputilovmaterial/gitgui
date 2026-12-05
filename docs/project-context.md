@@ -417,8 +417,10 @@ detail view (`history-revision`).
   column `<label>` is a vertical flex stack, so every control — text, number,
   datetime — is the **same width** (the old mismatch: regex boxes were wider,
   date/number narrower). The group's shared negative side margins are
-  neutralized (`margin: 0`) inside this row; the label's `0 7px` padding still
-  provides the horizontal gap. Effectively a new column every ~220px of the row
+  neutralized (`margin: 0`) and the label's shared side padding is dropped
+  (`padding: 0`) in favor of a grid `gap` (`var(--mdm-space-0-5x)`), so the
+  first/last fields align with the banner's content edge (was 7.5px inset).
+  Effectively a new column every ~220px of the row
   (~660/880/1100 container widths minus the banner's 28px padding), with 5
   columns (20% each) at a 1200px container. Removed the now-dead compact-view
   `flex: 0 0 33.31%` override in `page_files_local_list/style.css` (a no-op on

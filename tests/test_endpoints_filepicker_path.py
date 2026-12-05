@@ -99,6 +99,56 @@ def test_quoted_path_is_stripped(tmp_path):
     assert _json(resp)['type'] == 'directory'
 
 
+def test_relative_path_resolves_against_base(tmp_path):
+    (tmp_path / 'sub').mkdir()
+    resp = handle_request_filepicker_endpoint(
+        _request(f'/componentslib/filepicker?path=sub&base={quote(str(tmp_path))}'),
+        {},
+        _config(),
+    )
+    assert resp.status_code == 200
+    assert _json(resp)['path'] == str(tmp_path / 'sub')
+
+
+def test_dotdot_resolves_to_parent_of_base(tmp_path):
+    (tmp_path / 'sub').mkdir()
+    base = tmp_path / 'sub'
+    resp = handle_request_filepicker_endpoint(
+        _request(f'/componentslib/filepicker?path=..&base={quote(str(base))}'),
+        {},
+        _config(),
+    )
+    assert resp.status_code == 200
+    assert _json(resp)['path'] == str(tmp_path)
+
+
+def test_dot_resolves_to_base(tmp_path):
+    (tmp_path / 'sub').mkdir()
+    base = tmp_path / 'sub'
+    resp = handle_request_filepicker_endpoint(
+        _request(f'/componentslib/filepicker?path=.&base={quote(str(base))}'),
+        {},
+        _config(),
+    )
+    assert resp.status_code == 200
+    assert _json(resp)['path'] == str(base)
+
+
+def test_absolute_path_ignores_base(tmp_path):
+    (tmp_path / 'sub').mkdir()
+    (tmp_path / 'other').mkdir()
+    resp = handle_request_filepicker_endpoint(
+        _request(
+            f'/componentslib/filepicker?path={quote(str(tmp_path / "other"))}'
+            f'&base={quote(str(tmp_path / "sub"))}'
+        ),
+        {},
+        _config(),
+    )
+    assert resp.status_code == 200
+    assert _json(resp)['path'] == str(tmp_path / 'other')
+
+
 def test_roots_returns_entries():
     resp = handle_request_filepicker_endpoint(
         _request('/componentslib/filepicker/roots'), {}, _config()

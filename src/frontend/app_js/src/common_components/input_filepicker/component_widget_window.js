@@ -94,6 +94,7 @@ const mountToComponent = (targetEl, outerResolve, outerReject, options) => {
     <button type="submit" class="mdm-btn mdm-btn-primary" :disabled="isBusy">{{ submitLabel }}</button>
     <button type="button" class="mdm-btn mdm-btn-close" :disabled="isBusy" @click="handleCancel">Cancel</button>
   </div>
+  <div class="mdm-ui-filepicker-statusbar" :title="currentDir">{{ currentDir }}</div>
 </form>
 `,
     setup() {
@@ -127,7 +128,9 @@ const mountToComponent = (targetEl, outerResolve, outerReject, options) => {
       function applyDirectoryResult(result) {
         currentDir.value = result.path;
         parent.value = result.parent || null;
-        pathText.value = result.path;
+        // The address bar is a "cd"-style prompt, not a mirror of the current
+        // folder: it starts blank and is cleared after each navigation.
+        pathText.value = '';
         entries.value = Array.isArray(result.entries) ? result.entries : [];
         selected.value = null;
         error.value = '';
@@ -176,11 +179,17 @@ const mountToComponent = (targetEl, outerResolve, outerReject, options) => {
         isBusy.value = true;
         error.value = '';
         try {
-          const result = await inspectPath(path);
+          // Resolve relative paths against the folder currently shown, exactly
+          // like `cd`/`Path(base) / entered`: "tmp" from /Users/andrej means
+          // /Users/andrej/tmp, "." stays, ".." goes up.
+          const result = await inspectPath(path, currentDir.value);
 
           if (mode === 'directory') {
             if (result.type === 'directory') {
-              confirmResolve(result.path);
+              // Navigate into the typed folder (do not select yet): the address
+              // bar behaves like `cd`, and "Select folder" commits the folder
+              // currently shown.
+              applyDirectoryResult(result);
             } else {
               error.value = 'That is a file, not a folder. Please choose a folder.';
             }
@@ -205,9 +214,9 @@ const mountToComponent = (targetEl, outerResolve, outerReject, options) => {
       }
       async function handleSubmit() {
         const entered = normalizePath(pathText.value);
-        // A new location was typed into the address bar: navigate into it (file
-        // mode) or select it (directory mode). This is what makes "paste a path
-        // and hit Enter" work. Otherwise commit the current selection/folder.
+        // A new location was typed into the address bar: navigate into it (like
+        // `cd`). This is what makes "paste a path and hit Enter" work.
+        // Otherwise commit the current selection/folder.
         if (entered && entered !== currentDir.value) {
           return goToPathOrSelect(entered);
         }
@@ -261,7 +270,6 @@ const mountToComponent = (targetEl, outerResolve, outerReject, options) => {
               const parentResult = await inspectPath(initial.parent);
               applyDirectoryResult(parentResult);
               selected.value = initial.entry || { full_path: initial.path, type: 'file' };
-              pathText.value = initial.path;
             } else {
               const parentResult = await inspectPath(initial.parent);
               applyDirectoryResult(parentResult);

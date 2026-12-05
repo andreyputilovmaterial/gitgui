@@ -10,18 +10,25 @@ from ..common_functions import JSONEncoder
 from .security_accessing_filesystem import assess_request_security
 
 
-def _resolve_path(raw_path):
+def _resolve_path(raw_path, base=None):
     """Normalize a user-supplied path into an absolute ``Path``.
 
     Handles the common pasted-path cases:
-      * empty/None  -> the user's home directory (a sensible default start)
+      * empty/None  -> ``base`` when given, else the user's home directory
       * a matching pair of surrounding single/double quotes (Windows
         "copy as path" produces ``"C:\\Users\\..."``)
       * ``~`` / ``~user`` home expansion
-      * relative paths are resolved against the current working directory
+      * relative paths are resolved against ``base`` (the folder currently
+        shown in the picker) when given, else against the process working
+        directory -- matching ``Path(base) / entered`` semantics
     """
     raw_path = (raw_path or '').strip()
+    if isinstance(base, str):
+        base = base.strip() or None
+
     if not raw_path:
+        if base:
+            return Path(base).resolve()
         return Path.home().resolve()
 
     if len(raw_path) >= 2 and raw_path[0] == raw_path[-1] and raw_path[0] in ('"', "'"):
@@ -30,6 +37,8 @@ def _resolve_path(raw_path):
     raw_path = os.path.expanduser(raw_path)
     path = Path(raw_path)
     if not path.is_absolute():
+        if base:
+            path = Path(base) / path
         path = path.resolve()
     return path
 
@@ -158,7 +167,10 @@ def handle_request_filepicker_endpoint(net_request_handler, event_data: dict, ap
 
     params = parse_qs(urlparse(path_with_query).query)
     params_flattened = {key: values[-1] for key, values in params.items()}
-    path = _resolve_path(params_flattened.get('path', ''))
+    path = _resolve_path(
+        params_flattened.get('path', ''),
+        params_flattened.get('base', ''),
+    )
 
     if not path.exists():
         return respond_json(

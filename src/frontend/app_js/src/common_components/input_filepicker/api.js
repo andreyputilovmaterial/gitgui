@@ -22,12 +22,16 @@ async function requestJson(url) {
  *   { type: 'file'|'other', path, parent, entry: {...} }  for a non-folder
  *   throws an Error for a missing/unreadable path.
  *
- * An empty/omitted path defaults to the user's home directory.
+ * An empty/omitted path defaults to the user's home directory. A relative path
+ * is resolved against `base` (the folder currently shown in the picker).
  */
-export function inspectPath(path) {
+export function inspectPath(path, base) {
   const url = new URL('/componentslib/filepicker', window.location.origin);
   if (path != null && `${path}`.trim() !== '') {
     url.searchParams.set('path', `${path}`);
+  }
+  if (base != null && `${base}`.trim() !== '') {
+    url.searchParams.set('base', `${base}`);
   }
   return requestJson(url);
 }

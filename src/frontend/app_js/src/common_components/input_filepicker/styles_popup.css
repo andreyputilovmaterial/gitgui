@@ -142,3 +142,17 @@
   gap: 7px;
   margin-top: 12px;
 }
+
+/* status bar: the folder currently shown, flush with the action buttons */
+.mdm-ui-filepicker-statusbar {
+  /* Keep it from being flex-shrunk (its overflow:hidden makes min-height 0,
+     so a tall list would otherwise collapse it and clip the path). */
+  flex: 0 0 auto;
+  margin: 8px 0 0;
+  color: #888;
+  font-size: 0.9em;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

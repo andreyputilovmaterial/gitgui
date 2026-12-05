@@ -38,6 +38,17 @@ describe('input_filepicker api', () => {
     expect(url.searchParams.has('path')).toBe(false);
   });
 
+  it('inspectPath sends the base param when provided', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({ type: 'directory' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await inspectPath('tmp', '/Users/andrej');
+
+    const url = fetchMock.mock.calls[0][0];
+    expect(url.searchParams.get('path')).toBe('tmp');
+    expect(url.searchParams.get('base')).toBe('/Users/andrej');
+  });
+
   it('listRoots requests the roots endpoint', async () => {
     const fetchMock = vi.fn(async () => jsonResponse({ entries: [] }));
     vi.stubGlobal('fetch', fetchMock);

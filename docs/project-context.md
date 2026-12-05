@@ -381,17 +381,24 @@ requirements are met.
   `input`/`update:modelValue` + `change`, exactly like the range pickers.
 - Popup layout: address-bar input **first** (auto-focused, so "paste path +
   Enter" is minimal effort), an Up button, quick roots (drives on Windows, `/`
-  + home elsewhere), the browsable list, then Select/Cancel. Pasting a path and
-  pressing Enter: in `directory` mode a folder path selects it immediately; in
-  `file` mode a folder path navigates into it and a file path selects it.
-  Surrounding quotes from Windows "copy as path" are stripped frontend-side and
-  again by the backend; `~` is expanded backend-side.
+  + home elsewhere), the browsable list, then Select/Cancel, then a grey `#888`
+  status bar showing the current folder (flush with the buttons). The address
+  bar is a `cd`-style prompt, **not** a mirror of the current path: it starts
+  blank and is cleared after each navigation. Typing a path and pressing Enter
+  **navigates** into it (like `cd`/`Path(base) / entered`): a relative path
+  (`tmp`, `.`, `..`) resolves against the folder currently shown, an absolute
+  path is used as-is; in `file` mode a file path still selects it. The
+  Select button commits the folder currently shown (directory mode) or the
+  selected file (file mode). Surrounding quotes from Windows "copy as path" are
+  stripped frontend-side and again by the backend; `~` is expanded backend-side.
 - Backend endpoint `/componentslib/filepicker` (new
   `src/frontend/endpoints_componentslib/endpoints_filepicker_path.py`,
-  `handle_request_filepicker_endpoint`): `GET ?path=<abs>` lists a directory
-  (folders first) or describes a single file, `GET .../roots` serves quick
-  roots, missing path → 404, unreadable directory → 403. Registered in
-  `src/frontend/endpoints.py` and `src/endpoints.py`
+  `handle_request_filepicker_endpoint`): `GET ?path=<abs|rel>&base=<current>`
+  lists a directory (folders first) or describes a single file, `GET .../roots`
+  serves quick roots, missing path → 404, unreadable directory → 403.
+  `_resolve_path(raw_path, base)` resolves relative paths against `base` (the
+  picker's current folder) when provided, else against the process CWD.
+  Registered in `src/frontend/endpoints.py` and `src/endpoints.py`
   (`re.compile(r'/componentslib/filepicker\b(.*)')`).
 - Security gate: before any filesystem work the endpoint calls
   `assess_request_security(net_request_handler, requested_path, app_data)` from
@@ -402,6 +409,13 @@ requirements are met.
   client address must be loopback and the server must be bound to `localhost`.
   The endpoint is GET-only (405 otherwise) and returns only entry metadata
   (name/path/type/size/mtime) — never file content, never writes.
+- Gotcha: the popup is a flex column whose `.mdm-ui-filepicker-list` is the
+  only flexible child (`flex: 1 1 auto; min-height: 0`). The status bar must
+  carry `flex: 0 0 auto`, otherwise its `overflow: hidden` (needed for
+  `text-overflow: ellipsis`) makes its automatic `min-height` 0 and, when the
+  list is tall (e.g. the home dir on first open), flexbox shrinks it to a
+  couple of pixels and clips the path — it then only reappears after navigating
+  into a shorter folder.
 - Wired into the bulk-restore choose-path modal
   (`component_bulk_restore_choose_path_modal.js`) as
   `<component-input-filepicker v-model="formFields.dest" mode="directory"

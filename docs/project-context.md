@@ -455,6 +455,24 @@ detail view (`history-revision`).
 
 ## Last state
 
+- History view text alignment (2026-12-05): all full-view record text now starts
+  at a single "after-icon" column. The `.note` under the hash (worktree/index/HEAD
+  hints) previously had no icon and started at the card's left edge, misaligned
+  with the hash/commit-message/timestamp text; it now gets
+  `padding-left: calc(1em + 7px)`. The icon→text gap is unified to 7px
+  (`.hash .hash-icon`, `.commit-message .commit-message-icon`, and `.meta-item`
+  `column-gap`), removing a 6px-vs-7px discrepancy between the hash and commit
+  message. `src/frontend/app_js/src/app/page_revisions_list/style.css`. Verified
+  live via the dev server: hash, note, commit message and timestamp text all
+  start 30px from the card's left edge.
+  Follow-ups (same day): `.commit-message` is now `display: flex; align-items:
+  baseline` with the icon `flex: 0 0 auto`, so a wrapped message's continuation
+  lines stay on the "after-icon" column instead of returning under the icon; and
+  the author item's 8px `margin-left` on `.meta-author-icon` was folded into the
+  `.history-record-card-meta` `column-gap` (now 14px), so an author that wraps
+  onto its own line starts at the line edge (30px) aligned with the other text
+  rather than offset by that margin. Both verified live by forcing long text.
+
 - Compact history list "Current HEAD" note (2026-12-05): removed the
   `Current HEAD (new history will continue from here)` note from the compact
   history record (`src/frontend/app_js/src/app/page_revisions_list/component_record_compact.js`),

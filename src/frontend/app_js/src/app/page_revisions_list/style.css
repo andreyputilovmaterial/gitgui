@@ -38,22 +38,24 @@
   margin-top: 17px;
 }
 
+/* The author item sits after the timestamp when there is room. The extra 8px
+   separation used to be a margin-left on the author icon; it now lives in this
+   column-gap (6px + 8px = 14px), so that when the author wraps onto its own line
+   it starts at the line edge (aligned with the other text) instead of being
+   offset by the icon's margin. */
 .mdm-git-gui-page-history-overview .history-record .history-record-card-meta {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
   align-items: baseline;
-  column-gap: 6px;
+  column-gap: 14px;
   margin-top: 17px;
-}
-.mdm-git-gui-page-history-overview .history-record .history-record-card-meta .meta-author-icon {
-  margin-left: 8px;
 }
 .mdm-git-gui-page-history-overview .history-record .history-record-card-meta .meta-item {
   display: inline-flex;
   align-items: baseline;
   flex-wrap: nowrap;
-  column-gap: 6px;
+  column-gap: 7px;
   white-space: nowrap;
   color: #666;
   font-weight: 300;
@@ -63,9 +65,12 @@
   color: #000;
 }
 
+/* The note sits just below the hash and has no icon of its own, so its left
+   indent is set explicitly to the same "after-icon" column as the hash, commit
+   message, and date/time lines (1em icon + the shared 7px gap). */
 .mdm-git-gui-page-history-overview .history-record .history-record-card .note {
   margin: 2px 0 0;
-  padding: 0;
+  padding: 0 0 0 calc(1em + 7px);
 }
 .mdm-git-gui-page-history-overview .history-record .history-record-card .note .footnote {
   color: #999;
@@ -73,10 +78,19 @@
 
 .mdm-git-gui-page-history-overview .history-record .hash .hash-icon {
   flex: 0 0 auto;
-  margin-right: 6px;
+  margin-right: 7px;
 }
 
+/* The commit message is an icon followed by the text as a flex row, so a long
+   message that wraps onto further lines keeps those lines aligned with the first
+   (after the icon) instead of slipping back under the icon. */
+.mdm-git-gui-page-history-overview .history-record .commit-message {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
 .mdm-git-gui-page-history-overview .history-record .commit-message .commit-message-icon {
+  flex: 0 0 auto;
   margin-right: 7px;
   color: #777;
 }

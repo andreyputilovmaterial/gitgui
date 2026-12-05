@@ -1,0 +1,81 @@
+"""Tests for the libmagic gateway (src/textconv/detect_magic.py)."""
+
+import pytest
+
+from src.textconv import textconv_from_data
+
+
+MARKER = '###__TEXTCONV_108efe33_8af42f10_b98a_4b9b_b0b3_f66714dbf247: '
+
+
+def _headers(output):
+    headers = {}
+    for line in output.split('\n'):
+        if line.startswith(MARKER):
+            value = line[len(MARKER):]
+            if ': ' in value:
+                key, val = value.split(': ', 1)
+                headers[key] = val
+            else:
+                headers[value] = True
+    return headers
+
+
+def test_extension_and_type_headers_are_emitted():
+    out = textconv_from_data(b'hello world\n', 'greeting.txt')
+    headers = _headers(out)
+
+    assert headers['extension'] == '.txt'
+    assert headers['type'] == 'text'
+
+
+def test_extension_header_is_empty_when_no_extension():
+    out = textconv_from_data(b'hello world\n', 'README')
+    headers = _headers(out)
+
+    assert headers['extension'] == ''
+    assert headers['type'] == 'text'
+
+
+def test_mime_to_type_mapping():
+    from src.textconv.detect_magic import mime_to_type
+
+    assert mime_to_type('application/zip') == 'archive'
+    assert mime_to_type('application/x-tar') == 'archive'
+    assert mime_to_type('text/plain') == 'text'
+    assert mime_to_type('image/png') == 'image'
+    assert mime_to_type('application/pdf') == 'markitdown'
+    assert mime_to_type('application/xml') == 'xml'
+    assert mime_to_type('application/octet-stream') is None
+    assert mime_to_type('') is None
+
+
+def test_graceful_degradation_when_magic_unavailable(monkeypatch):
+    import importlib
+
+    detect_magic = importlib.import_module('src.textconv.detect_magic')
+
+    monkeypatch.setattr(detect_magic, 'magic_import_success', False)
+
+    out = textconv_from_data(b'hello world\n', 'greeting.txt')
+    headers = _headers(out)
+
+    assert 'magic' not in headers
+    assert headers['extension'] == '.txt'
+    assert headers['type'] == 'text'
+
+
+def test_magic_routes_extensionless_file_when_available():
+    magic = pytest.importorskip('magic')
+    try:
+        magic.from_buffer(b'', mime=True)
+    except Exception:
+        pytest.skip('libmagic is not functional in this environment')
+
+    png = b'\x89PNG\r\n\x1a\n' + b'\x00' * 32
+    out = textconv_from_data(png, 'no_extension')
+    headers = _headers(out)
+
+    assert headers['extension'] == ''
+    assert headers['magic'] == 'image/png'
+    assert headers['type'] == 'image'

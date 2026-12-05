@@ -511,6 +511,15 @@
       "license_spdx": "BSD-3-Clause"
     },
     {
+      "id": "python-magic",
+      "name": "python-magic",
+      "scope": "runtime",
+      "purpose": "file-type detection (libmagic) for the textconv gateway",
+      "source": "https://github.com/ahupp/python-magic",
+      "license": "MIT License",
+      "license_spdx": "MIT"
+    },
+    {
       "id": "markitdown",
       "name": "MarkItDown",
       "scope": "runtime-optional",

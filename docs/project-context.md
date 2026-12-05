@@ -428,6 +428,20 @@ detail view (`history-revision`).
 
 ## Last state
 
+- Textconv magic gateway (2026-12-05): every input now passes through a libmagic
+  gateway before a processor is chosen. New `src/textconv/detect_magic.py`
+  (guarded `import magic`, `describe()` → MIME type, `mime_to_type()` mapping)
+  feeds a new `resolve_type()` in `src/textconv/__init__.py`; the header block
+  now emits `extension:`, `magic:` (omitted when libmagic is unavailable) and
+  `type:` before the processor runs. `python-magic` is a core runtime dep (root
+  `requirements.txt`) but imported behind a guard because it needs a native
+  libmagic (Windows: `python-magic-bin`). Housekeeping: `make_header` moved to
+  `helper_functions.py`; the misleading `detect_type` package/function renamed
+  to `detect_text_binary` / `detect_text_or_binary` (it is the last-resort
+  text/binary fallback, not the primary detector). Docs +
+  `components-licenses.json` (+`python-magic`) updated; new
+  `tests/test_textconv_magic.py`.
+
 - webserve response-vs-error split (2026-11-27, submodule): webserve's own
   interruptions (security constraints — oversized request line/header/body,
   request-smuggling violations) now raise `ErrorWebserveHttpDenial` (a real

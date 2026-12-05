@@ -4,3 +4,4 @@ PyYAML>=6
 markdown-it-py>=4
 rich>=15
 pywebview>=6
+python-magic>=0.4

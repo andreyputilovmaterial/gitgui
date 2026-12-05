@@ -1,15 +1,15 @@
 
 from pathlib import Path
 from io import BytesIO, StringIO
-import re
 import hashlib
 import sys # to print exception to stderr
 
 from typing import Protocol
 
-from .detect_type import detect_type as detect_type_heuristics
+from .detect_text_binary import detect_text_or_binary
 from .processors import processors, matches
-from .helper_functions import clean_filename_from_hash
+from .helper_functions import clean_filename_from_hash, make_header
+from .detect_magic import describe as describe_magic, mime_to_type
 from .config import (
     MAX_FILE_SIZE_LIMIT_BYTES,
     SAMPLE_SIZE_BYTES,
@@ -25,19 +25,6 @@ from .helper_log_errors import (
 class FileLikeObject(Protocol):
     def read(self, size: int = -1) -> bytes:
         ...
-
-
-
-def make_header(s,newline=False,safe=True):
-    if not isinstance(s,str):
-        raise ValueError(f'TEXTCONV: add headers: header must be a string with printable ascii without control characters and without newlines: {repr(s)}')
-    if safe:
-        if not re.match(r'^[\x20-\x7E]*$',s):
-            raise ValueError(f'TEXTCONV: add headers: header must be a string with printable ascii without control characters and without newlines: {repr(s)}')
-        if '\n' in s or '\r' in s:
-            raise ValueError(f'TEXTCONV: add headers: header must be a string with printable ascii without control characters and without newlines: {repr(s)}')
-    br = '\n' if newline else ''
-    return f'###__TEXTCONV_108efe33_8af42f10_b98a_4b9b_b0b3_f66714dbf247: {s}{br}'
 
 
 
@@ -158,6 +145,24 @@ class StreamingProxy:
 
     
 
+def resolve_type(extension, magic_mime, sample):
+    """Resolve the processor type key for a file.
+
+    Order: filename extension (the `matches` table) first, then the libmagic
+    MIME type, then the text/binary heuristic as the final fallback.
+    """
+    for (extensions, t) in matches:
+        if extension in extensions:
+            return t
+
+    if magic_mime is not None:
+        t = mime_to_type(magic_mime)
+        if t is not None:
+            return t
+
+    return detect_text_or_binary(sample)
+
+
 def textconv_from_stream(inpFile: FileLikeObject,filename: str) -> str:
 
     outputs = None
@@ -175,14 +180,14 @@ def textconv_from_stream(inpFile: FileLikeObject,filename: str) -> str:
 
             filename = clean_filename_from_hash(filename)
 
-            file_type = None
             extension = Path(filename).suffix
+            magic_mime = describe_magic(file._sample)
 
-            for (extensions,t) in matches:
-                if extension in extensions:
-                    file_type = t
-            if not file_type:
-                file_type = detect_type_heuristics(file._sample,filename)
+            file_type = resolve_type(extension, magic_mime, file._sample)
+
+            print( make_header(f'extension: {extension}'), file=buf, end='\n' )
+            if magic_mime is not None:
+                print( make_header(f'magic: {magic_mime}'), file=buf, end='\n' )
             print( make_header(f'type: {file_type}'), file=buf, end='\n' )
 
             processor = processors.get(file_type,None)

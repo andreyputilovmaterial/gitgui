@@ -1,5 +1,14 @@
 
-from pathlib import Path
+"""Last-resort text/binary fallback for textconv.
+
+This module is NOT the primary file-type detector. It is only reached after the
+filename extension and libmagic have both failed to select a processor, and it
+answers a single narrow question: can these bytes be decoded as text?
+
+The logic below computes whether a sample is "text-ish" (printable characters
+and common whitespace) and validates it as UTF-8 (or a recognized BOM encoding)
+to make the final call.
+"""
 import codecs
 
 # // A classic approach is to examine a sample and calculate the proportion of bytes that are printable text or common whitespace.
@@ -94,7 +103,8 @@ def detect_bom(data):
 
 
 
-def detect_type(data, filename):
+def detect_text_or_binary(data):
+    """Return 'text' or 'binary' for the given bytes (last-resort fallback)."""
     encoding, bom, bom_len = detect_bom(data)
     if bom:
         try:

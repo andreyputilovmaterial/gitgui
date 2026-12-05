@@ -27,6 +27,8 @@ A textconv response is, in order:
 There is no blank line between the headers and the content.
 
 ```text
+###__TEXTCONV_…: extension: .txt
+###__TEXTCONV_…: magic: text/plain
 ###__TEXTCONV_…: type: text
 ###__TEXTCONV_…: bytes_consumed: 12
 ###__TEXTCONV_…: hash: a948904f2f0f479b8f8197694b30184b0d2ed1c1cd2a1ec0fb85d299a192a447
@@ -35,7 +37,7 @@ hello world
 
 ## The header line format
 
-`make_header(s)` in `src/textconv/__init__.py` wraps each header value:
+`make_header(s)` in `src/textconv/helper_functions.py` wraps each header value:
 
 ```text
 ###__TEXTCONV_108efe33_8af42f10_b98a_4b9b_b0b3_f66714dbf247: <value>
@@ -57,20 +59,40 @@ All headers are produced in `src/textconv/__init__.py`, `textconv_from_stream()`
 
 | Header | Value | Emitted by |
 | --- | --- | --- |
+| `extension` | The filename suffix (`Path(filename).suffix`, e.g. `.txt`; empty when there is none) | `textconv_from_stream`, before the processor runs |
+| `magic` | The MIME type recognized by libmagic (omitted when `python-magic`/libmagic is unavailable) | `textconv_from_stream`, before the processor runs |
 | `type` | The resolved processor key (`text`, `binary`, `image`, `archive`, `mdd`, `xml`, `markitdown`, …) | `textconv_from_stream`, inside the `with` block, before the processor runs |
 | `bytes_consumed` | `int` — total bytes of the source stream (used by the frontend as the file size) | `StreamingProxy._finalize_headers` (called from `textconv_from_stream`'s `finally`) |
 | `hash` | SHA-256 hex digest of the source bytes | `StreamingProxy._finalize_headers` (called from `textconv_from_stream`'s `finally`) |
 | `error` | bare word (no value) — a failure flag | `textconv_from_stream`, in the `except` branch |
 
-`type` is resolved by matching the filename extension against the `matches`
-table in `src/textconv/processors/__init__.py`, falling back to content
-heuristics (`detect_type` → `text` or `binary`).
+`type` is resolved in order: the filename extension against the `matches`
+table in `src/textconv/processors/__init__.py`; then the libmagic MIME type
+mapped to a processor key (see `src/textconv/detect_magic.py`); and finally the
+`detect_text_or_binary` heuristic (the last-resort `text`/`binary` fallback in
+`src/textconv/detect_text_binary/`).
 
 `error` is emitted only on an exception. `bytes_consumed` and `hash` are
 emitted in a `finally`, so they are always present — even when the processor
 raises or the initial sample read fails. On failure the header block is
 `type` (when reached), `error`, `bytes_consumed`, `hash`, followed by the
 exception message as content.
+
+## Magic gateway
+
+Every input passes through a libmagic gateway before a processor is chosen.
+`src/textconv/detect_magic.py` runs `magic.from_buffer(sample, mime=True)` on the
+already-pre-read sample (the `StreamingProxy` 5 MB prefix); the resulting MIME
+type is emitted as the `magic:` header and used as a secondary signal in `type:`
+resolution.
+
+`python-magic` is a core runtime dependency (root `requirements.txt`), not an
+optional per-processor extra, because it runs on every input. It is still
+imported behind a guard: `python-magic` wraps the native libmagic shared
+library, which may be absent (Windows without `python-magic-bin`, macOS/Linux
+without libmagic). When it is unavailable the `magic:` header is omitted and
+detection falls back to extension + the text/binary heuristic — textconv never
+fails because of it.
 
 ## The `hash` header and its purpose
 
@@ -190,3 +212,13 @@ The three gaps documented during the original audit are now fixed:
 3. The frontend diff previously ignored the hash; it now injects a "Content
    hash" line when hashes differ but text is identical (see
    `page_version_compare/diff_content_hash.js`).
+
+## Future direction (not yet implemented)
+
+The current processor selection is a `matches` extension table + a `processors`
+dict keyed by type. The intended end-state is a registry where each registered
+processor supplies its own predicate `matches(extension, magic_mime) -> bool`,
+called in order, so the extension and libmagic signals become first-class inputs
+to a per-processor decision rather than a central table. Deferred deliberately:
+the magic gateway above delivers the header + fallback routing without that
+larger refactor.

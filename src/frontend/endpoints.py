@@ -23,6 +23,9 @@ from .endpoints_repo_path import (
 from .endpoints_files_path import (
     handle_request_files_endpoint,
 )
+from .endpoints_componentslib.endpoints_filepicker_path import (
+    handle_request_filepicker_endpoint,
+)
 from .endpoints_textconv_path import (
     handle_textconv_request,
 )

@@ -66,6 +66,16 @@ const View = {
       <component-input-datetimerange id="test-inputs-datetimerange" v-model="fields.datetimeRange" class="mdmreport-control" />
     </div>
 
+    <div class="mdmreport-controls-group">
+      <label for="test-inputs-filepicker-folder">File picker (folder):</label>
+      <component-input-filepicker id="test-inputs-filepicker-folder" v-model="fields.filepickerFolder" mode="directory" class="mdmreport-control" />
+    </div>
+
+    <div class="mdmreport-controls-group">
+      <label for="test-inputs-filepicker-file">File picker (file):</label>
+      <component-input-filepicker id="test-inputs-filepicker-file" v-model="fields.filepickerFile" mode="file" class="mdmreport-control" />
+    </div>
+
     <fieldset class="mdmreport-controls mdm-git-gui-test-inputs-checks">
       <legend>Checkboxes</legend>
       <label><input type="checkbox" value="one" v-model="fields.checkboxes" /> One</label>
@@ -96,6 +106,8 @@ const View = {
       regexText: { text: '', regex: false },
       numericRange: { from: null, to: null },
       datetimeRange: { from: null, to: null },
+      filepickerFolder: '',
+      filepickerFile: '',
       checkboxes: [],
       radio: 'none',
     });

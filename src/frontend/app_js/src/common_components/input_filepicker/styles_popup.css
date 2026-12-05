@@ -1,0 +1,144 @@
+
+/* File picker popup. Shares the generic `.mdm-ui-control-popup-window` chrome
+   (border, shadow, fixed positioning) with the range pickers, but sizes itself
+   like a dialog and lays out as: address bar → roots → list → actions. */
+
+/* Higher specificity than the shared `.mdm-ui-control-popup-window` (which sets
+   `display: block`) so this dialog layout wins regardless of CSS bundle order. */
+.mdm-ui-control-popup-window.mdm-ui-filepicker-window {
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+}
+
+.mdm-ui-filepicker {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+}
+
+/* address bar: Up button + always-first path input */
+.mdm-ui-filepicker-topbar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 10px;
+}
+
+.mdm-ui-filepicker-up {
+  flex: 0 0 auto;
+  padding-left: 0.6em;
+  padding-right: 0.6em;
+}
+
+.mdm-ui-control-popup-window .mdm-ui-filepicker-path {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  display: block;
+  box-sizing: border-box;
+  padding: 0.4em 0.6em;
+  border: 1px solid var(--mdm-border-color);
+  border-radius: var(--mdm-border-radius);
+  background: #fff;
+  color: #333;
+  font: inherit;
+  line-height: 1.2;
+  outline: none;
+  transition: border-color var(--mdm-transition);
+}
+.mdm-ui-control-popup-window .mdm-ui-filepicker-path:hover,
+.mdm-ui-control-popup-window .mdm-ui-filepicker-path:focus {
+  border-color: var(--mdm-border-color-dark);
+}
+
+.mdm-ui-filepicker-error {
+  margin: 0 0 8px;
+}
+
+/* quick roots (drives on Windows, / + home elsewhere) */
+.mdm-ui-filepicker-roots {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0 0 8px;
+}
+.mdm-ui-filepicker-roots .mdm-ui-filepicker-root {
+  padding: 0;
+}
+
+/* the browsable list */
+.mdm-ui-filepicker-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid var(--mdm-border-color);
+  border-radius: var(--mdm-border-radius);
+  padding: 4px;
+  background: #fff;
+}
+
+.mdm-ui-filepicker-empty {
+  padding: 10px;
+  color: var(--mdm-color-muted);
+}
+
+.mdm-ui-filepicker-entry {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px 7px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: #333;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  line-height: 1.3;
+}
+.mdm-ui-filepicker-entry:hover {
+  background: #efefef;
+}
+.mdm-ui-filepicker-entry i {
+  color: var(--mdm-color-muted);
+  flex: 0 0 auto;
+}
+.mdm-ui-filepicker-entry-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mdm-ui-filepicker-entry-selected,
+.mdm-ui-filepicker-entry-selected:hover {
+  background: #dcebfa;
+}
+
+/* In folder mode files are visible but not selectable. */
+.mdm-ui-filepicker-entry-disabled,
+.mdm-ui-filepicker-entry-disabled:hover {
+  color: #999;
+  cursor: default;
+  background: transparent;
+}
+.mdm-ui-filepicker-entry-disabled i {
+  color: #bbb;
+}
+
+/* actions */
+.mdm-ui-filepicker-actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 12px;
+}

@@ -1,0 +1,61 @@
+
+/* Editable file/folder path input with a browse button.
+
+   The wrapper wears the shared `.mdmreport-control` look (border, padding,
+   background). The inner input is chrome-less and fills the wrapper, so the
+   field can be typed/pasted into directly — the native input is the source of
+   truth. The browse button sits at the right inside the box and opens the
+   picker popup as an optional enhancement. */
+
+.mdm-ui-filepicker-input {
+  position: relative;
+}
+
+/* Kill the shared-control chrome that `.mdmreport-controls input` would
+   otherwise re-add to the inner input: only the wrapper draws the box. */
+.mdm-ui-filepicker-input.mdmreport-control input {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0 2.2em 0 0; /* reserve room for the browse button */
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  font: inherit;
+  color: inherit;
+  line-height: inherit;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.mdm-ui-filepicker-input.mdmreport-control input:hover,
+.mdm-ui-filepicker-input.mdmreport-control input:focus {
+  border: none;
+  outline: none;
+}
+
+/* The browse button: a lightweight, box-internal action. */
+.mdm-ui-filepicker-input .mdm-ui-filepicker-browse {
+  position: absolute;
+  right: 0.4em;
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  padding: 0.15em 0.45em;
+  border: none;
+  border-radius: var(--mdm-border-radius);
+  background: transparent;
+  color: var(--mdm-color-muted);
+  font: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: color var(--mdm-transition), background var(--mdm-transition);
+}
+
+.mdm-ui-filepicker-input .mdm-ui-filepicker-browse:hover,
+.mdm-ui-filepicker-input .mdm-ui-filepicker-browse:focus {
+  color: var(--mdm-color-link);
+  background: #efefef;
+  outline: none;
+}

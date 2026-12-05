@@ -15,6 +15,7 @@ from .frontend.endpoints import (
     handle_perf,
     handle_request_repo_endpoint,
     handle_request_files_endpoint,
+    handle_request_filepicker_endpoint,
 )
 
 
@@ -41,4 +42,6 @@ endpoints = {
     re.compile(r'/repo\b(.*)'): handle_request_repo_endpoint,
 
     re.compile(r'/browse\b(.*)'): handle_request_files_endpoint,
+
+    re.compile(r'/componentslib/filepicker\b(.*)'): handle_request_filepicker_endpoint,
 }

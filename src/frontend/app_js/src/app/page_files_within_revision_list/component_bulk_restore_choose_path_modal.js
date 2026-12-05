@@ -1,6 +1,6 @@
 
 
-import { reactive, ref, nextTick, onMounted, } from 'vue';
+import { reactive, ref, } from 'vue';
 
 import './style_bulk_restore_form.css';
 
@@ -14,10 +14,10 @@ const ModalConfirmContinueIfPathsNotVerified = {
   ],
   template: `
 <form  @submit.prevent="handleSubmit" class="gitgui-modal-form git-repo-modal-form-bulk-restore-choose-path mdmreport-controls">
-  <p>Please paste the path where you want your files saved.</p>
+  <p>Choose a folder where you want your files saved.</p>
   <div class="mdmreport-controls-group mdmreport-controls-group-nonegmargin">
     <div class="error">{{ validationMessage }}</div>
-    <input v-model="formFields.dest" class="mdmreport-control" ref="refInput" />
+    <component-input-filepicker v-model="formFields.dest" mode="directory" class="mdmreport-control" placeholder="Paste a folder path or browse…" />
   </div>
   <div class="buttons-confirm">
     <button type="submit" class="gitgui-button-close button-confirm">Yes, restore to this folder</Button>
@@ -26,8 +26,6 @@ const ModalConfirmContinueIfPathsNotVerified = {
 </form>
 `,
   setup(props) {
-
-    const refInput = ref(null);
 
     const formFields = reactive({
       dest: '',
@@ -43,15 +41,10 @@ const ModalConfirmContinueIfPathsNotVerified = {
         return !!value;
     }
 
-    const focusInput = async () => {
-      await nextTick();
-      refInput.value?.focus();
-    };
-
     const handleSubmit = async () => {
       try {
         if( !hasValue(formFields.dest) ) {
-          validationMessage.value = 'Please enter a path.'
+          validationMessage.value = 'Please choose a folder.'
           return false;
         }
         return props.resolve(formFields.dest)
@@ -60,13 +53,7 @@ const ModalConfirmContinueIfPathsNotVerified = {
       }
     }
 
-    onMounted(async () => {
-      await Promise.all([
-        focusInput(),
-      ])
-    });
-
-    return { handleSubmit, formFields, validationMessage, refInput };
+    return { handleSubmit, formFields, validationMessage };
   },
 }
 

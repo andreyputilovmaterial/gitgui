@@ -362,6 +362,52 @@ requirements are met.
   + 1px border, so it sits flush with the page content edge (the toggle keeps
   the same right-edge position in both states).
 
+## File picker component (frontend)
+
+- `src/frontend/app_js/src/common_components/input_filepicker/` is a shared
+  file/folder picker (`component-input-filepicker`, registered in `app.js`),
+  modeled on `input_datetime_range`. The component is a **real, editable text
+  input** (wrapper `.mdmreport-control.mdm-ui-filepicker-input` + chrome-less
+  inner `<input>`, same shape as `input_regex_text`); typing/pasting a path
+  updates the model directly via `input`/`update:modelValue`. Clicking the input
+  (or the **Browse** button) opens the popup
+  (`widget.js` → `.mdm-ui-control-popup-window.mdm-ui-filepicker-window`), whose
+  result is written back into the input; the popup is a `<form>` whose native
+  `submit` (Enter in the address bar or the primary button) resolves the
+  promise, and Cancel rejects with null (the project modal idiom: non-Error =
+  cancel).
+- API: `value`/`modelValue` (a path string), `mode` (`'directory'` default |
+  `'file'`), optional `validate(path) → errorMsgOrNull`. On select it emits
+  `input`/`update:modelValue` + `change`, exactly like the range pickers.
+- Popup layout: address-bar input **first** (auto-focused, so "paste path +
+  Enter" is minimal effort), an Up button, quick roots (drives on Windows, `/`
+  + home elsewhere), the browsable list, then Select/Cancel. Pasting a path and
+  pressing Enter: in `directory` mode a folder path selects it immediately; in
+  `file` mode a folder path navigates into it and a file path selects it.
+  Surrounding quotes from Windows "copy as path" are stripped frontend-side and
+  again by the backend; `~` is expanded backend-side.
+- Backend endpoint `/componentslib/filepicker` (new
+  `src/frontend/endpoints_componentslib/endpoints_filepicker_path.py`,
+  `handle_request_filepicker_endpoint`): `GET ?path=<abs>` lists a directory
+  (folders first) or describes a single file, `GET .../roots` serves quick
+  roots, missing path → 404, unreadable directory → 403. Registered in
+  `src/frontend/endpoints.py` and `src/endpoints.py`
+  (`re.compile(r'/componentslib/filepicker\b(.*)')`).
+- Security gate: before any filesystem work the endpoint calls
+  `assess_request_security(net_request_handler, requested_path, app_data)` from
+  the new
+  `src/frontend/endpoints_componentslib/security_accessing_filesystem.py`
+  (the single place for future security measures) and returns 403 with the
+  reason when the assessment is `allowed=False`. Current (basic) checks: the
+  client address must be loopback and the server must be bound to `localhost`.
+  The endpoint is GET-only (405 otherwise) and returns only entry metadata
+  (name/path/type/size/mtime) — never file content, never writes.
+- Wired into the bulk-restore choose-path modal
+  (`component_bulk_restore_choose_path_modal.js`) as
+  `<component-input-filepicker v-model="formFields.dest" mode="directory"
+  class="mdmreport-control" ...>`, and added to `page_test_input_types` (both
+  folder and file mode).
+
 ## Version compare page (frontend)
 
 - `src/frontend/app_js/src/app/page_version_compare/` renders the "compare
@@ -532,6 +578,11 @@ requirements are met.
 - The helium-devtools MCP drives its own Chrome instance (separate from the
   user's "main" Chrome), so a GitHub login in the user's browser is not visible
   to the MCP browser — cookies are not shared.
+- Every new backend endpoint must also be added to the Vite dev proxy
+  (`src/frontend/app_js/vite.config.js`); otherwise `npm run dev` serves the SPA
+  `index.html` for it and `response.json()` fails with `Unexpected token '<'`.
+  The file picker added a `/componentslib` proxy entry for
+  `/componentslib/filepicker`.
 
 ## History
 

@@ -455,6 +455,14 @@ detail view (`history-revision`).
 
 ## Last state
 
+- Compact history list "Current HEAD" note (2026-12-05): removed the
+  `Current HEAD (new history will continue from here)` note from the compact
+  history record (`src/frontend/app_js/src/app/page_revisions_list/component_record_compact.js`),
+  so the welcome-page history pane shows a uniform "commit message / datetime"
+  two-line format. The full history view (`component_record.js`) and the
+  single-revision detail view (`page_revision_detail/index.js`) keep their
+  HEAD marker, which belongs there.
+
 - MarkItDown textconv error-message grammar (2026-12-05): fixed the
   ungrammatical "will not be able to wide range of files" in
   `src/textconv/processors/markitdown/__init__.py` →

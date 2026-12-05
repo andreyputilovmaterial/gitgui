@@ -79,7 +79,6 @@ const Record = {
     <hash-index v-else-if="isIndex" />
   </span>
   <span class="message mdm-ui-record-col-message mdm-ui-record-col-3" title="Version description">
-    <div v-if="isHEAD" class="note">Current HEAD<span class="footnote"> (new history will continue from here)</span></div>
     <div v-if="isWorktree" class="note">Your local files in the working tree<span class="footnote"><br />Please stage your changes first if you want to select them for comparison because Git does not include untracked files in diffs.</span></div>
     <div v-if="isIndex" class="note">Temporary staging area for changes you added with \`<code>git add</code>\`; these changes will be captured in your next commit.<span class="footnote"></span></div>
     <span class="label">Version description: </span>

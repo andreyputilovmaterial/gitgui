@@ -38,6 +38,16 @@
       "problemMatcher": []
     },
     {
+      "label": "Frontend-Dev: Start",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "dev"],
+      "options": {
+        "cwd": "src/frontend/app_js"
+      },
+      "problemMatcher": []
+    },
+    {
       "label": "WebInput Backend: Start",
       "type": "shell",
       "command": "python",

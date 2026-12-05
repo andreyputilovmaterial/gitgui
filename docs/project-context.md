@@ -1619,3 +1619,17 @@ detail view (`history-revision`).
   (68). All date/time rendering still goes through `component-format-datetime`
   (the only `Intl.DateTimeFormat` in the codebase is inside it).
 
+
+## Frontend-Dev VS Code task + skill (2026-12-05)
+
+- Added a **Frontend-Dev: Start** task to `.vscode/tasks.json` (Cmd+Shift+P →
+  Run Task → `Frontend-Dev: Start`): runs `npm run dev` with `options.cwd` set
+  to `src/frontend/app_js`, i.e. the Vite dev server (hot-reload) without a
+  manual `cd`. Mirrors the existing `Backend: Start` shell-task style.
+- Added `.clinerules/skills/frontend-dev/SKILL.md` (parallel to the `backend`
+  skill): start with `npm run dev` from `src/frontend/app_js`, requires Node and
+  a running backend on `localhost:5180` (Vite proxies API calls there), and stop
+  with Ctrl+C (foreground process — no stop verb).
+- No new clinerule: the dual-run / `build.sh` rules already live in
+  `.clinerules/02-frontend-build.md`; this is only dev-server tooling.
+

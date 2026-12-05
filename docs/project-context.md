@@ -455,6 +455,13 @@ detail view (`history-revision`).
 
 ## Last state
 
+- Welcome page h2 headings (2026-12-05): the three pane headings on the home
+  view ("Current status", "Files", "History") are `<h2>` elements in
+  `src/frontend/app_js/src/app/apptab_welcomeview/index.js` inheriting the global
+  21px `h2` size from `common.css`; a scoped override
+  `.mdm-git-gui-welcomeview h2 { font-size: 20px; }` in
+  `apptab_welcomeview/style.css` reduces them to 20px.
+
 - History view text alignment (2026-12-05): all full-view record text now starts
   at a single "after-icon" column. The `.note` under the hash (worktree/index/HEAD
   hints) previously had no icon and started at the card's left edge, misaligned

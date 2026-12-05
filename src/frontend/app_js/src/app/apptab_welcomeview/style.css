@@ -23,6 +23,10 @@
     }
 }
 
+.mdm-git-gui-welcomeview h2 {
+    font-size: 20px;
+}
+
 .mdm-git-gui-welcomeview, .mdm-git-gui-welcomeview-dummystub, .mdm-git-gui-welcomeview-uptodate, .mdm-git-gui-welcomeview-uncommittedchanges {
     position: relative;
 }

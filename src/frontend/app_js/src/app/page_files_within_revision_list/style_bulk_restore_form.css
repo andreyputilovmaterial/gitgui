@@ -146,3 +146,30 @@ margin: 0;
   font-weight: 600;
   border: 1px solid transparent;
 }
+.git-repo-modal-form-bulk-restore-choose-path .bulk-restore-options {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  column-gap: 18px;
+  row-gap: 6px;
+  margin-top: 7px;
+}
+.git-repo-modal-form-bulk-restore-choose-path .bulk-restore-option {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  width: auto;
+  margin: 0;
+}
+.git-repo-modal-form-bulk-restore-choose-path .bulk-restore-option-checkbox {
+  width: 1em;
+  height: 1em;
+  min-width: 1em;
+  min-height: 1em;
+  flex: 0 0 1em;
+  margin: 0;
+}
+.git-repo-modal-form-bulk-restore-choose-path .bulk-restore-option-text {
+  line-height: 1.3;
+}

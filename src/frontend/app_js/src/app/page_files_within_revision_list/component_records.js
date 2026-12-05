@@ -96,9 +96,16 @@ const Records = {
           bulkRestoreValidationMessage.value = 'Please select some files. Nothing selected.'
           return false;
         }
-        const dest = await props.repoActions.createModal(ModalChooseDestPath);
+        const { dest, overwrite, filterData } = await props.repoActions.createModal(ModalChooseDestPath);
         const commandArgs = [ 'git', 'archive', props.hash, '--', ...selectedFiles, ];
         const pipeArgs = [ 'tar', '-x', '-C', dest, ];
+        if( !overwrite ) {
+          pipeArgs.push('--keep-old-files');
+        }
+        const tarfileFilterSupported = !!(props.repoStatus?.config?.info?.tarfile_filter_supported);
+        if( tarfileFilterSupported ) {
+          pipeArgs.push( filterData ? '--filter=data' : '--filter=fully_trusted' );
+        }
         const jobData = await props.repoActions.executeGitCommand(commandArgs,{is_interactive:true,is_binary:true,});
         await jobData.promiseDownloadLinkReady;
         const downloadUrl = jobData.getDownloadUrl('tar');

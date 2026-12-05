@@ -588,6 +588,22 @@ requirements are met.
 
 Decisions and events with ongoing relevance, newest first.
 
+- (2026-12-06) **Bulk restore: overwrite + safe-extract options.** The
+  bulk-restore choose-path modal now resolves `{ dest, overwrite, filterData }`
+  instead of a bare path; `component_records.js` builds the tar pipe args
+  conditionally (`--keep-old-files` when overwrite is off;
+  `--filter=data`/`--filter=fully_trusted` when supported). The tar output
+  postprocessor (`src/output_postprocessors/tar`) now parses
+  `--overwrite`/`--skip-old-files`/`--keep-old-files`/`-k` and
+  `--filter=<name>`, and extracts member-by-member so existing files can be
+  skipped or rejected (Python's `tarfile` has no built-in "skip existing").
+  `filter=` support is detected in `assess_python_ver()` →
+  `config['info']['tarfile_filter_supported']` and reaches the frontend via
+  `repoStatus.config.info`. Regression test:
+  `tests/test_output_postprocessors_tar.py` (incl. the error-propagation
+  contract that a failed extraction becomes a finished job with
+  `exit_code == -999` + non-empty `stderr`).
+
 - (2026-11-09) **Pagination is not reflected in the URL.** A page number is a
   *derived* value (a function of the active filters + sort + records), so a bare
   `?page=N` would be incoherent. Decision: the address bar encodes content

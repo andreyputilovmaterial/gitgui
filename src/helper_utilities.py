@@ -91,6 +91,10 @@ def assess_python_ver():
     version = sys.version_info[:2]
     result = {
         'python_version': f'{version[0]}.{version[1]}',
+        # tarfile gained the `filter=` extraction argument (PEP 706) in Python
+        # 3.12; it is what makes the "safe extract" (`--filter=data`) restore
+        # option possible. Exposed to the frontend via config['info'].
+        'tarfile_filter_supported': version >= (3, 12),
     }
     eol = PYTHON_EOL.get(version)
     if eol:

@@ -1,5 +1,5 @@
 
-import { ref, onMounted, watch, nextTick, } from 'vue';
+import { ref, computed, onMounted, watch, nextTick, } from 'vue';
 
 
 
@@ -13,11 +13,15 @@ import { contentHashesDiffer, makeContentHashTiebreakerLine } from './diff_conte
 
 
 
-const MEMORYSAVE_LINES_LIMIT = 1000;
-const MEMORYSAVE_CHARS_PER_LINE_LIMIT = 100;
-
-const CONFIG_CONTEXT_INCLUDE_BEFOREAFTER = 10;
-const CONFIG_CONTEXT_MIN_HIDE = 10;
+// Fallback defaults used until `repoStatus.config.settings.diff` arrives from the
+// backend. The backend is the single source of truth for these values; they are
+// kept identical here only so the diff still works before the config is loaded.
+const DEFAULT_DIFF_SETTINGS = {
+  memorysave_lines_limit: 1000,
+  memorysave_chars_per_line_limit: 100,
+  context_include_beforeafter: 10,
+  context_min_hide: 10,
+};
 
 
 
@@ -328,6 +332,10 @@ const View = {
     const statisticsLeft = ref({});
     const statisticsRight = ref({});
     const memorysave = ref(true);
+    const diffSettings = computed(() => ({
+      ...DEFAULT_DIFF_SETTINGS,
+      ...(props.repoStatus?.config?.settings?.diff || {}),
+    }));
     const memorySaveOffPromiseContext = {
       resolve: () => { throw new Error('promise not inited'); },
       reject: () => { throw new Error('promise not inited'); },
@@ -433,6 +441,7 @@ const View = {
 
     const prepareDiffs = async ([left,right]) => {
       try {
+        const s = diffSettings.value;
         const leftNomralizedLfCr = normalizeLfCr(left);
         const rightNomralizedLfCr = normalizeLfCr(right);
         const leftLines = leftNomralizedLfCr.split('\n');
@@ -442,9 +451,9 @@ const View = {
         const leftHash = statisticsLeft.value.textconvHeadersRecognized?.hash;
         const rightHash = statisticsRight.value.textconvHeadersRecognized?.hash;
         const forceDifference = contentHashesDiffer(leftHash, rightHash) && (leftNomralizedLfCr === rightNomralizedLfCr);
-        const leftLinesOrLinePartsCount = leftLines.reduce( (count, line) => count + Math.ceil((line.length+1) / MEMORYSAVE_CHARS_PER_LINE_LIMIT), 0 );
-        const rightLinesOrLinePartsCount = rightLines.reduce( (count, line) => count + Math.ceil((line.length+1) / MEMORYSAVE_CHARS_PER_LINE_LIMIT), 0 );
-        if( (leftLinesOrLinePartsCount>MEMORYSAVE_LINES_LIMIT) || (rightLinesOrLinePartsCount>MEMORYSAVE_LINES_LIMIT) ) {
+        const leftLinesOrLinePartsCount = leftLines.reduce( (count, line) => count + Math.ceil((line.length+1) / s.memorysave_chars_per_line_limit), 0 );
+        const rightLinesOrLinePartsCount = rightLines.reduce( (count, line) => count + Math.ceil((line.length+1) / s.memorysave_chars_per_line_limit), 0 );
+        if( (leftLinesOrLinePartsCount>s.memorysave_lines_limit) || (rightLinesOrLinePartsCount>s.memorysave_lines_limit) ) {
           memorysave.value = true;
         } else {
           memorysave.value = false;
@@ -506,13 +515,13 @@ const View = {
             if( lineChanged ) {
               const currIndex = globalCounter;
               const countUnchangedInSequence = currIndex - sequenceOfUnchangedStartedAt;
-              if( countUnchangedInSequence > 2*CONFIG_CONTEXT_INCLUDE_BEFOREAFTER+CONFIG_CONTEXT_MIN_HIDE) {
+              if( countUnchangedInSequence > 2*s.context_include_beforeafter+s.context_min_hide) {
                 const contextLines = linesBuf;
                 lines.push({
                   type: 'condensed-block',
-                  partBegin: contextLines.slice(0,CONFIG_CONTEXT_INCLUDE_BEFOREAFTER),
-                  partRemoved: contextLines.slice(CONFIG_CONTEXT_INCLUDE_BEFOREAFTER,countUnchangedInSequence-CONFIG_CONTEXT_INCLUDE_BEFOREAFTER),
-                  partEnd: contextLines.slice(countUnchangedInSequence-CONFIG_CONTEXT_INCLUDE_BEFOREAFTER,countUnchangedInSequence),
+                  partBegin: contextLines.slice(0,s.context_include_beforeafter),
+                  partRemoved: contextLines.slice(s.context_include_beforeafter,countUnchangedInSequence-s.context_include_beforeafter),
+                  partEnd: contextLines.slice(countUnchangedInSequence-s.context_include_beforeafter,countUnchangedInSequence),
                   condensedState: true,
                   globalIndex: globalCounter+1,
                 });
@@ -532,13 +541,13 @@ const View = {
         if( lineChanged ) {
           const currIndex = globalCounter;
           const countUnchangedInSequence = currIndex - sequenceOfUnchangedStartedAt;
-          if( countUnchangedInSequence > 2*CONFIG_CONTEXT_INCLUDE_BEFOREAFTER+CONFIG_CONTEXT_MIN_HIDE) {
+          if( countUnchangedInSequence > 2*s.context_include_beforeafter+s.context_min_hide) {
             const contextLines = linesBuf;
             lines.push({
               type: 'condensed-block',
-              partBegin: contextLines.slice(0,CONFIG_CONTEXT_INCLUDE_BEFOREAFTER),
-              partRemoved: contextLines.slice(CONFIG_CONTEXT_INCLUDE_BEFOREAFTER,countUnchangedInSequence-CONFIG_CONTEXT_INCLUDE_BEFOREAFTER),
-              partEnd: contextLines.slice(countUnchangedInSequence-CONFIG_CONTEXT_INCLUDE_BEFOREAFTER,countUnchangedInSequence),
+              partBegin: contextLines.slice(0,s.context_include_beforeafter),
+              partRemoved: contextLines.slice(s.context_include_beforeafter,countUnchangedInSequence-s.context_include_beforeafter),
+              partEnd: contextLines.slice(countUnchangedInSequence-s.context_include_beforeafter,countUnchangedInSequence),
               condensedState: true,
               globalIndex: globalCounter+1,
             });

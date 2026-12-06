@@ -105,7 +105,8 @@ every endpoint handler and feature. It is the central storage used to hand data
 and callables down to deeper modules:
 
 - **Data**: `working_tree`, `git_directory`, `http_*`, `script_version`,
-  `app_config`, `info`, `warnings`, `gitignore_presets`, `help_pages`, …
+  `app_config`, `settings` (nested app settings, e.g. `settings.diff`), `info`,
+  `warnings`, `gitignore_presets`, `help_pages`, …
 - **Callables/classes** live under `config['iface']` so endpoints can reach the
   job subsystem, the webserver primitives, and the textconv/postprocessor
   surface without importing from the top level: `cli_command_initiate`,

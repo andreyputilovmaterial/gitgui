@@ -40,7 +40,7 @@ from .textconv import (
 from .output_postprocessors import register_output_postprocessor, output_postprocessors #, get_output_postprocessor
 from .output_postprocessors.tar import tar_output_processor
 from .output_postprocessors.textconv import make_textconv_output_processor
-from .output_postprocessors.diff import diff_output_processor
+from .output_postprocessors.diff import diff_output_processor, DIFF_SETTINGS
 from .GENERATED.VERSION import _VERSION as script_version
 from .GENERATED.HELP import _HELP_MSG as help_md
 # The licenses registry is bundled as a *structured* Python object at build
@@ -164,6 +164,11 @@ def main(*argcs,**kwargs):
         'http_host': None,
         'http_port': None,
         'http_address': None,
+
+        # app settings shared with the frontend (served via /config)
+        'settings': {
+            'diff': DIFF_SETTINGS,
+        },
 
         # other less important app settings - a grab-bag for everything
         'app_config': {

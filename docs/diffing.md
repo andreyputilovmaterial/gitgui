@@ -98,8 +98,8 @@ screen. A context block longer than a threshold is rendered collapsed:
 Clicking the placeholder **unhides** the hidden middle lines in place.
 
 The threshold is `2 × N + MIN_HIDE`: with `N = 10`
-(`CONFIG_CONTEXT_INCLUDE_BEFOREAFTER`) and `MIN_HIDE = 10`
-(`CONFIG_CONTEXT_MIN_HIDE`), a context run of more than **30** lines gets
+(`settings.diff.context_include_beforeafter`) and `MIN_HIDE = 10`
+(`settings.diff.context_min_hide`), a context run of more than **30** lines gets
 collapsed.
 
 ## Where the comparison runs today
@@ -110,9 +110,9 @@ interface while it computes.
 
 - The *data* is still produced on the backend (textconv, via the
   `cat-file | textconv` pipe); only the *comparison* is client-side.
-- A memory guard (`MEMORYSAVE_LINES_LIMIT = 1000`,
-  `MEMORYSAVE_CHARS_PER_LINE_LIMIT = 100`) defers very large inputs behind a
-  click ("Click to calc diff") instead of computing them immediately.
+- A memory guard (`settings.diff.memorysave_lines_limit = 1000`,
+  `settings.diff.memorysave_chars_per_line_limit = 100`) defers very large inputs
+  behind a click ("Click to calc diff") instead of computing them immediately.
 
 ### Possible enhancements
 
@@ -189,6 +189,10 @@ Whatever form the diff takes, it must keep:
 - `src/frontend/app_js/src/lib/myers-diff/` — vendored Myers O(ND) diff library
   (submodule).
 
-Constants in `diffview.js`: `MEMORYSAVE_LINES_LIMIT = 1000`,
-`MEMORYSAVE_CHARS_PER_LINE_LIMIT = 100`,
-`CONFIG_CONTEXT_INCLUDE_BEFOREAFTER = 10`, `CONFIG_CONTEXT_MIN_HIDE = 10`.
+Diff settings live in the backend config under `settings.diff`
+(`src/output_postprocessors/diff/__init__.py` is the single source of truth,
+exposed to the frontend via `config['settings']['diff']`): `memorysave_lines_limit`
+= 1000, `memorysave_chars_per_line_limit` = 100,
+`context_include_beforeafter` = 10, `context_min_hide` = 10. The frontend
+`diffview.js` reads them from `repoStatus.config.settings.diff` (with matching
+local fallbacks until the config arrives).

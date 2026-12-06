@@ -3,6 +3,24 @@ import difflib
 from typing import BinaryIO, Iterable
 
 
+# Diff settings shared by the backend diff engine and the frontend diff view.
+# These are the single source of truth; they are exposed to the frontend via
+# config['settings']['diff'] (see src/main_gitgui_program.py) so both
+# implementations stay consistent.
+MEMORYSAVE_LINES_LIMIT = 1000
+MEMORYSAVE_CHARS_PER_LINE_LIMIT = 100
+CONFIG_CONTEXT_INCLUDE_BEFOREAFTER = 10
+CONFIG_CONTEXT_MIN_HIDE = 10
+
+
+DIFF_SETTINGS = {
+    'memorysave_lines_limit': MEMORYSAVE_LINES_LIMIT,
+    'memorysave_chars_per_line_limit': MEMORYSAVE_CHARS_PER_LINE_LIMIT,
+    'context_include_beforeafter': CONFIG_CONTEXT_INCLUDE_BEFOREAFTER,
+    'context_min_hide': CONFIG_CONTEXT_MIN_HIDE,
+}
+
+
 class DiffUsageError(ValueError):
     pass
 

@@ -617,6 +617,19 @@ requirements are met.
 
 Decisions and events with ongoing relevance, newest first.
 
+- (2026-12-07) **Diff settings moved into `config['settings']['diff']`.**
+  The four diff constants (`memorysave_lines_limit` = 1000,
+  `memorysave_chars_per_line_limit` = 100, `context_include_beforeafter` = 10,
+  `context_min_hide` = 10) now live in `src/output_postprocessors/diff/__init__.py`
+  as the single source of truth (module constants + a `DIFF_SETTINGS` dict).
+  `main_gitgui_program.py` exposes them as the new `settings.diff` config group,
+  which flows to the frontend through the existing `/config` endpoint into
+  `repoStatus.config`. The frontend `diffview.js` now reads them from
+  `repoStatus.config.settings.diff` (with matching local fallback defaults until
+  the config arrives) instead of hardcoding them, so the upcoming backend diff
+  and the frontend diff use the same values. Covered by
+  `tests/test_diff_settings.py`.
+
 - (2026-12-07) **New pipe processor type: multi-input pure-Python function
   (backend-diff infrastructure).** The job/pipe model gains a fourth job kind —
   `multi_input_function` — whose contract is

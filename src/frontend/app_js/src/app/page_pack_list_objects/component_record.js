@@ -71,6 +71,7 @@ const PackRecord = {
     'statistics',
     'repoStatus',
     'repoActions',
+    'historyAppendDone',
     'componentRecordsFiltData',
   ],
   template: `
@@ -104,8 +105,9 @@ const PackRecord = {
       </span>
     </div>
   </span>
-  <span class="blob-record-element revision-info" v-if="revisionHash||filePath||revisionMessage||revisionTimestamp||revisionAuthor">
+  <span class="blob-record-element revision-info" v-if="hasRevisionInfo || isAwaitingRevisionInfo">
     <div class="inner">
+      <template v-if="hasRevisionInfo">
       <span class="revision-hash" title="Revision hash">
         <span class="label">Revision hash: </span>
         <i class="ri-git-commit-line hash-icon" aria-hidden="true"></i>
@@ -136,6 +138,8 @@ const PackRecord = {
         <i class="ri-chat-quote-line commit-message-icon" aria-hidden="true"></i>
         {{ revisionMessage }}
       </span>
+      </template>
+      <span v-else class="revision-info-loading" title="Revision details are still being loaded">Loading revision details <component-loader-inprogress /></span>
     </div>
   </span>
   <span class="blob-record-element delta-info" v-if="deltaBase">
@@ -162,10 +166,15 @@ const PackRecord = {
       return explanation ? ` \u2014 ${explanation}` : '';
     });
 
+    const hasRevisionInfo = computed(() => !!props.revisionHash || !!props.filePath || !!props.revisionMessage || !!props.revisionTimestamp || !!props.revisionAuthor);
+    const isAwaitingRevisionInfo = computed(() => props.objectType === 'blob' && !props.historyAppendDone);
+
     return {
       objectSizeWarningColor,
       objectSizeWarningLevel,
       objectTypeExplanation,
+      hasRevisionInfo,
+      isAwaitingRevisionInfo,
       recordsFilterClasses,
     };
 

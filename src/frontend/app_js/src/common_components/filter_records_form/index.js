@@ -167,9 +167,9 @@ const FormWrapper = {
       for (const [key, value] of Object.entries(props.columns)) {
         columns[key] = (column => {
           if( typeof column==='object' )
-            return { type: 'text', ...column, };
+            return { type: 'text', notReady: false, ...column, };
           else if( typeof column==='string' )
-            return { type: 'text', label: column };
+            return { type: 'text', label: column, notReady: false };
           else {
             const e = new Error(`filter-records component: columns property does not follow format (${column})`);
             logErr('Failed to initialize filter-records component');

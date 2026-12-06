@@ -167,6 +167,10 @@
 .mdm-git-gui-pack-files.pack-file-records .mdm-git-gui-pack-object-record .revision-info .inner > .revision-message .commit-message-icon {
   margin-right: 7px;
 }
+.mdm-git-gui-pack-files.pack-file-records .mdm-git-gui-pack-object-record .revision-info .revision-info-loading {
+  grid-column: 1 / -1;
+  color: #888;
+}
 .mdm-git-gui-pack-files.pack-file-records .mdm-git-gui-pack-object-record .revision-info .inner > .revision-timestamp .ri-time-line {
   margin-right: 6px;
 }

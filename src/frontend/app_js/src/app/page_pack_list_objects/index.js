@@ -48,32 +48,18 @@ const View = {
     <template v-if="!!repoStatus?.historyData?.history">
       <div v-if="!gitPackCompressionIsReady" class="note">Please hit the button above to see packed files.<br /><div class="footnote"></div></div>
       <div v-else class="mdm-git-gui-verifypack-inner">
-        <div v-if="!allIsReady" class="note">
+        <div v-if="!listIsReady" class="note">
           Querying data, please wait...
           <div>Waiting when history compression is ready... {{ gitPackCompressionIsReady ? 'ok!' : 'working on it...' }}</div>
           <div>Waiting when config is ready... {{ configIsReady ? 'ok!' : 'working on it...' }}</div>
-          <div>Waiting when history is ready... {{ historyIsReady ? 'ok!' : 'working on it...' }}</div>
           <div>Waiting when pack file info is ready... {{ packFilesIsReady ? 'ok!' : 'working on it...' }}</div>
           <div>Waiting when pack object info is ready... {{ packPhysicalObjectsIsReady ? 'ok!' : 'working on it...' }}</div>
-          <div>Waiting when appended history info is ready... {{ packObjectsIsReady ? 'ok!' : 'working on it...' }}</div>
         </div>
         <template v-else>
         <statistics :packObjects="packObjects" :repoStatus="repoStatus" :repoActions="repoActions" />
+        <div v-if="!historyAppendDone" class="note">Loading file and revision details in the background...</div>
           <component-filter-records-form
-            :columns="{
-              hash: 'Pack object hash',
-              objectType: 'Object type',
-              revisionHash: 'Revision hash',
-              revisionAuthor: 'Revision author',
-              revisionTimestamp: { label: 'Revision timestamp', type:'datetime' },
-              revisionMessage: 'Revision message',
-              filePath: 'File path',
-              fileMode: 'File Mode',
-              sizeSource: { label: 'Size of file', type:'number' },
-              sizeCompressed: { label: 'Size Compressed', type:'number' },
-              deltaDepth: 'Delta Depth',
-              deltaBase: 'Delta Base',
-            }"
+            :columns="columns"
             :keyField="'hash'"
             :records="packObjects"
             :needSort="true"
@@ -97,6 +83,7 @@ const View = {
                   :deltaDepth="h.deltaDepth"
                   :deltaBase="h.deltaBase"
                   :statistics="statistics"
+                  :historyAppendDone="historyAppendDone"
                   :componentRecordsFiltData="h.componentRecordsFiltData"
                   :repoStatus="repoStatus"
                   :repoActions="repoActions"
@@ -170,18 +157,7 @@ const View = {
       checkPackPhysicalObjectsIsReady();
     });
 
-    const packObjectsIsReady = ref(undefined);
-    const packObjectsIsReadyPromise = new Promise(resolve => {
-      const checkPackObjectsIsReady = () => {
-        const value = !!packObjects.value;
-        if(value){
-          packObjectsIsReady.value = true;
-          resolve();
-        }
-      }
-      watch(packObjects,checkPackObjectsIsReady);
-      checkPackObjectsIsReady();
-    });
+    const historyAppendDone = ref(false);
 
     const historyIsReady = ref(undefined);
     const historyIsReadyPromise = new Promise(resolve => {
@@ -314,62 +290,64 @@ const View = {
       }
     };
 
-    const initParseHistory = async () => {
+    const initParseHistoryIncremental = async () => {
       function parseLsTreeResult(line) {
-        // 100644 blob ce013625030ba8dba906f756967f9e9ca394464a	README.txt
+        // 100644 blob ce013625030ba8dba906f756967f9e9ca394464a\tREADME.txt
+        // gitlink: 160000 commit <submodule-sha>\t<submodule-path>
         const partsOuter = line.split('\t');
         const partsHeader = partsOuter[0].split(/\s+/);
         const fileMode = partsHeader[0];
-        const objectType = partsHeader[1];
         const blobHash = partsHeader[2];
         const filePath = partsOuter[1];
         return {
           fileMode,
-          objectType,
           blobHash,
           filePath,
         };
       }
+      // Commits are processed in fixed-size chunks so the in-place record updates
+      // are applied in one synchronous pass per chunk (one Vue reactive flush per
+      // chunk instead of one per ls-tree call). The git command semaphore already
+      // caps concurrency at 5, so Promise.all over a chunk runs ls-tree 5 at a time.
+      const CHUNK_SIZE = 25;
       try {
-        const retrievedPackObjects = {};
-        for( const { hash, author, message, timestamp } of props.repoStatus?.historyData?.history) {
-          // 0: Object {
-          //   author: The-city-not-present
-          //   hash: b4c0edf2997fe2bfef7da19b25b4423635d10323
-          //   message: Hey
-          //   timestamp: Sun Aug 16 2026 15:12:18 GMT+0300 (Moscow Standard Time)
-          // }
-          const revisionHash = hash;
-          const revisionAuthor = author;
-          const revisionTimestamp = timestamp;
-          const revisionMessage = message;
-          const result = await props.repoActions.executeGitCommand(['git','ls-tree','-r','-z',hash,]);
-          if( (result.exit_code!==0) || !!result?.stderr )
-            throw new Error(`exit_code ${result.exit_code}: ${result?.stderr}`);
-          // 100644 blob ce013625030ba8dba906f756967f9e9ca394464a	README.txt
-          // 100644 blob 33e0cb25e00b89f3bd9feeb51eb7b62033c54d67	let.me
-          for( const outputsLine of result.stdout.split('\0') ) {
-            if( /^\s*$/.test(outputsLine) )
-              continue;
-            const { fileMode, objectType, blobHash, filePath } = parseLsTreeResult( outputsLine );
-            if( !retrievedPackObjects[blobHash] )
-              retrievedPackObjects[blobHash] = [];
-            retrievedPackObjects[blobHash].push({
-              revisionHash,
-              revisionAuthor,
-              revisionTimestamp,
-              revisionMessage,
-              blobHash,
-              filePath,
-              fileMode,
-            });
+        await historyIsReadyPromise;
+        const history = props.repoStatus?.historyData?.history || [];
+        // history is newest-first (git log without --reverse), so the first chunk
+        // that references a blob is its newest revision: "first assignment wins".
+        const index = new Map(packObjects.value.map(record => [record.hash, record]));
+        for( let chunkStart = 0; chunkStart < history.length; chunkStart += CHUNK_SIZE ) {
+          const chunk = history.slice(chunkStart, chunkStart + CHUNK_SIZE);
+          const chunkResults = await Promise.all(chunk.map(async ({ hash, author, message, timestamp }) => {
+            const result = await props.repoActions.executeGitCommand(['git','ls-tree','-r','-z',hash]);
+            if( (result.exit_code!==0) || !!result?.stderr )
+              throw new Error(`exit_code ${result.exit_code}: ${result?.stderr}`);
+            const entries = result.stdout
+              .split('\0')
+              .filter(outputsLine => !(/^\s*$/.test(outputsLine)))
+              .map(parseLsTreeResult);
+            return { hash, author, message, timestamp, entries };
+          }));
+          for( const { hash, author, message, timestamp, entries } of chunkResults ) {
+            for( const { fileMode, blobHash, filePath } of entries ) {
+              const record = index.get(blobHash);
+              if( !record || record.revisionHash )
+                continue; // not a pack object, or already has its newest revision
+              record.revisionHash = hash;
+              record.revisionAuthor = author;
+              record.revisionTimestamp = timestamp;
+              record.revisionMessage = message;
+              record.blobHash = blobHash;
+              record.filePath = filePath;
+              record.fileMode = fileMode;
+            }
           }
         }
-        return retrievedPackObjects;
       } catch(e) {
-        props.repoActions.logError(`Git Pack View: initParseHistory: Failed retrieving data: ${e}`);
+        props.repoActions.logError(`Git Pack View: initParseHistoryIncremental: Failed retrieving data: ${e}`);
         error.value = e;
-        throw e;
+      } finally {
+        historyAppendDone.value = true;
       }
     };
 
@@ -380,24 +358,13 @@ const View = {
         await configIsReadyPromise;
         const basePackFilePath = props.repoStatus?.config?.git_directory;
         const packPhysicalObjects = await initGetPackPhysicalObjects(basePackFilePath,packFiles);
-        await historyIsReadyPromise;
-        const revisionObjects = await initParseHistory();
-        // and finally appended associated data from both together
-        const objs = {};
-        for( const [hash,obj] of Object.entries( packPhysicalObjects) ) {
-          if(!objs[hash]) objs[hash] = {};
-          objs[hash] = {...objs[hash],...obj};
-        }
-        for( const [hash,revisions] of Object.entries(revisionObjects) ) {
-          if(!objs[hash]) objs[hash] = {};
-          const obj = Array.from(revisions).sort((a, b) => (new Date(b.revisionTimestamp)) - (new Date(a.revisionTimestamp)))[0];
-          objs[hash] = {...obj,...objs[hash]};
-        }
-        for( const [key,o] of Object.entries(objs) ) {
-          if( !o.order )
-            o.order = 0;
-        }
-        packObjects.value = Object.entries(objs).map(([hash,o])=>({...o,hash})).sort((a,b)=>a.order-b.order);
+        // The list is based entirely on git verify-pack output. Revision info
+        // (which file/revision a blob corresponds to) is appended afterwards, in
+        // the background.
+        packObjects.value = Object.values(packPhysicalObjects).sort((a,b)=>a.order-b.order);
+        // Fire-and-forget: enrich blob rows with revision info as ls-tree results
+        // arrive, without blocking the list from showing.
+        initParseHistoryIncremental();
       } catch(e) {
         props.repoActions.logError(`Git Pack View: Failed retrieving data: ${e}`);
         error.value = e;
@@ -412,14 +379,32 @@ const View = {
       ])
     });
 
-    const allIsReady = computed(() =>
+    const listIsReady = computed(() =>
       gitPackCompressionIsReady.value &&
       configIsReady.value &&
       packFilesIsReady.value &&
       packPhysicalObjectsIsReady.value &&
-      packObjectsIsReady.value &&
-      historyIsReady.value
+      !!packObjects.value
     );
+
+    const columns = computed(() => {
+      const notReady = !historyAppendDone.value;
+      const revisionColumn = label => ({ label, notReady });
+      return {
+        hash: 'Pack object hash',
+        objectType: 'Object type',
+        revisionHash: revisionColumn('Revision hash'),
+        revisionAuthor: revisionColumn('Revision author'),
+        revisionTimestamp: { label: 'Revision timestamp', type: 'datetime', notReady },
+        revisionMessage: revisionColumn('Revision message'),
+        filePath: revisionColumn('File path'),
+        fileMode: revisionColumn('File Mode'),
+        sizeSource: { label: 'Size of file', type: 'number' },
+        sizeCompressed: { label: 'Size Compressed', type: 'number' },
+        deltaDepth: 'Delta Depth',
+        deltaBase: 'Delta Base',
+      };
+    });
 
     const statistics = computed(()=>{
       const result = {
@@ -475,9 +460,9 @@ const View = {
       configIsReady,
       packFilesIsReady,
       packPhysicalObjectsIsReady,
-      packObjectsIsReady,
-      historyIsReady,
-      allIsReady,
+      historyAppendDone,
+      listIsReady,
+      columns,
 
       packFiles,
       packPhysicalObjects,

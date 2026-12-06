@@ -31,7 +31,7 @@ the filter/sort controls and hands you back the processed list.
 
 | Prop            | Type    | Meaning |
 |-----------------|---------|---------|
-| `columns`       | object  | Filterable columns in display order. Each value is a label string (a `text` column) or `{ label, type }` where `type` is `'text'` (default), `'number'`, or `'datetime'`. Text and unspecified ("uncertain type") columns use the regex-capable input but match by case-insensitive substring by default — the `.*` toggle switches to regex matching. |
+| `columns`       | object  | Filterable columns in display order. Each value is a label string (a `text` column) or `{ label, type, notReady }` where `type` is `'text'` (default), `'number'`, or `'datetime'`, and `notReady` (boolean, default `false`) marks a column whose data is still being populated in the background (e.g. by an async process) — currently informational only, with no effect on filtering/sorting/rendering. Text and unspecified ("uncertain type") columns use the regex-capable input but match by case-insensitive substring by default — the `.*` toggle switches to regex matching. |
 | `keyField`      | string  | Unique key per record, used to track per-record visibility across re-renders. Defaults to the first column. |
 | `records`       | array   | The records to filter / sort / paginate. |
 | `needSort`      | boolean | Show the "Sort by" controls. |

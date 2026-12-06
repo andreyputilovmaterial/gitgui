@@ -614,6 +614,22 @@ requirements are met.
 
 Decisions and events with ongoing relevance, newest first.
 
+- (2026-12-06) **Disk-usage page: list now renders from `verify-pack` only, with
+  revision info appended incrementally in the background.** The list used to wait
+  for the slow per-commit `git ls-tree -r -z` loop (~1 min) before showing
+  anything. Now `packObjects` is built purely from `git verify-pack` (fast) and
+  shown as soon as git-gc + verify-pack finish (~2 s); the ls-tree enrichment runs
+  fire-and-forget afterwards, mutating rows in place. It is chunked (25 commits)
+  so Vue flushes once per chunk, and the existing 5-way git-command semaphore
+  parallelizes the ls-tree calls. Blob rows without revision info yet show a
+  `<component-loader-inprogress>` spinner while `!historyAppendDone`. Because the
+  list is verify-pack-only, the ~57 gitlink (submodule) phantom rows are gone
+  (they were ls-tree-only keys). "First assignment wins" = newest revision,
+  because `historyData.history` is newest-first (`git log`, no `--reverse`). The
+  filter form now normalizes a per-column `notReady` flag (boolean, default
+  `false`); the pack page marks revision columns `notReady` until enrichment
+  finishes — currently informational/non-destructive (no UI effect yet).
+
 - (2026-12-06) **Disk-usage page: object-type explanation text added.** Each
   pack-object record now shows a muted `#888` explanation next to its object
   type on wide containers (`@container (min-width: 700px)`): blob → "contents

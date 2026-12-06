@@ -31,7 +31,7 @@ the filter/sort controls and hands you back the processed list.
 
 | Prop            | Type    | Meaning |
 |-----------------|---------|---------|
-| `columns`       | object  | Filterable columns in display order. Each value is a label string (a `text` column) or `{ label, type, notReady }` where `type` is `'text'` (default), `'number'`, or `'datetime'`, and `notReady` (boolean, default `false`) marks a column whose data is still being populated in the background (e.g. by an async process) — currently informational only, with no effect on filtering/sorting/rendering. Text and unspecified ("uncertain type") columns use the regex-capable input but match by case-insensitive substring by default — the `.*` toggle switches to regex matching. |
+| `columns`       | object  | Filterable columns in display order. Each value is a label string (a `text` column) or `{ label, type, notReady }` where `type` is `'text'` (default), `'number'`, or `'datetime'`, and `notReady` (boolean, default `false`) marks a column whose data is still being populated in the background (e.g. by an async process); see "notReady columns" below for the lock-on-first-interaction behavior. Text and unspecified ("uncertain type") columns use the regex-capable input but match by case-insensitive substring by default — the `.*` toggle switches to regex matching. |
 | `keyField`      | string  | Unique key per record, used to track per-record visibility across re-renders. Defaults to the first column. |
 | `records`       | array   | The records to filter / sort / paginate. |
 | `needSort`      | boolean | Show the "Sort by" controls. |
@@ -138,6 +138,23 @@ case-insensitive substring, exactly like the old `text` behavior. Clicking the
 The input emits `{ text, regex }` as its value, so the column's stored filter
 value is that object — see `match/regex_text.js`. `type: 'regextext'` is still
 accepted as an alias for `type: 'text'`.
+
+## notReady columns
+
+A column can be marked `notReady: true` while its data is still being populated
+in the background (e.g. by an async enrichment process). The filter field for
+such a column **looks and behaves normally until the first user interaction** —
+no visual change is shown up front. On the first click, focus, keypress, or
+input/change event:
+
+- the event is swallowed (the value is not changed and no picker opens),
+- the field re-renders disabled/greyed out, and
+- a rolling three-dot spinner is overlaid on the right side of the box.
+
+The lock is reactive: when the column's `notReady` flag flips back to `false`
+(e.g. the enrichment finishes), the field returns to its normal editable,
+focusable state automatically. Using the column again later, after it has been
+ready for a while, works exactly like any other filter field.
 
 ## Gotchas
 

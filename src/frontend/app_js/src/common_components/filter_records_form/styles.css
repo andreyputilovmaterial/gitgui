@@ -200,3 +200,47 @@ border-radius: .18em;
   margin-bottom: 0;
 }
 
+
+/* notReady columns: a filter field whose data is still being populated. It
+   looks and acts normal until the first user interaction, at which point the
+   component locks it to a disabled/greyed box with a rolling-dot spinner
+   overlaid on the right. It unlocks automatically when `notReady` goes false. */
+.mdm-ui-recordsfilter .mdm-ui-recordsfilter-field {
+  position: relative;
+  display: block;
+}
+
+.mdm-ui-recordsfilter .mdm-ui-recordsfilter-field-locked .mdmreport-control {
+  background: #f2f2f2;
+  border-color: #e0e0e0;
+  color: #999;
+  cursor: not-allowed;
+}
+
+/* The regex text input's inner <input> is chrome-less (it inherits from the
+   .mdmreport-control wrapper), so grey its text explicitly too. */
+.mdm-ui-recordsfilter .mdm-ui-recordsfilter-field-locked .mdmreport-control input,
+.mdm-ui-recordsfilter .mdm-ui-recordsfilter-field-locked .mdmreport-control input:hover,
+.mdm-ui-recordsfilter .mdm-ui-recordsfilter-field-locked .mdmreport-control input:focus {
+  background: transparent;
+  color: #999;
+}
+
+/* The regex `.*` toggle is hidden while locked so the spinner can sit in its
+   place instead of overlapping it. */
+.mdm-ui-recordsfilter .mdm-ui-recordsfilter-field-locked .mdm-ui-regex-input-toggle {
+  display: none;
+}
+
+/* Rolling-dot spinner, right-aligned inside the locked box. */
+.mdm-ui-recordsfilter .mdm-ui-recordsfilter-field-notready {
+  position: absolute;
+  top: 50%;
+  right: 0.65em;
+  transform: translateY(-50%);
+  width: 1.5em;
+  height: 1em;
+  overflow: hidden;
+  pointer-events: none;
+}
+

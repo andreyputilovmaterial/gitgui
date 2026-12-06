@@ -614,6 +614,18 @@ requirements are met.
 
 Decisions and events with ongoing relevance, newest first.
 
+- (2026-12-06) **Records-filter component: `notReady` columns now lock on first
+  interaction.** A column whose data is still being populated (`notReady: true`)
+  looks and behaves like a normal filter field until the user first tries to use
+  it (click, focus, typing, etc.). That first event is swallowed — the value is
+  not changed and no picker opens — and the field re-renders as a disabled/greyed
+  box with a rolling-dot spinner overlaid on the right (reusing
+  `component-loader-inprogress`). The lock is cleared automatically when the
+  column's `notReady` flag flips to `false`, returning the field to its normal
+  editable state. The pack page (the only consumer) marks its revision columns
+  `notReady` until ls-tree enrichment finishes, so they now visibly lock instead
+  of silently accepting filter values for not-yet-populated data.
+
 - (2026-12-06) **Disk-usage page: list now renders from `verify-pack` only, with
   revision info appended incrementally in the background.** The list used to wait
   for the slow per-commit `git ls-tree -r -z` loop (~1 min) before showing
@@ -628,7 +640,9 @@ Decisions and events with ongoing relevance, newest first.
   because `historyData.history` is newest-first (`git log`, no `--reverse`). The
   filter form now normalizes a per-column `notReady` flag (boolean, default
   `false`); the pack page marks revision columns `notReady` until enrichment
-  finishes — currently informational/non-destructive (no UI effect yet).
+  finishes. The filter component renders such columns as normal until the first
+  user interaction, then locks them to a disabled/greyed spinner state until the
+  flag clears (see the records-filter History entry above).
 
 - (2026-12-06) **Disk-usage page: object-type explanation text added.** Each
   pack-object record now shows a muted `#888` explanation next to its object

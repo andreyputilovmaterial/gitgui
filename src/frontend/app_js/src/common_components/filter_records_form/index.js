@@ -86,23 +86,43 @@ const FormWrapper = {
       <div class="mdmreport-controls-group">
         <div v-for="col in Object.keys(columnsSanitized)" :key="col">
           <label>{{ columnsSanitized[col].label }}:
-            <component
-              :is="
-                (
-                  columnsSanitized[col].type === 'number'
-                  ? 'component-input-numericrange'
-                  : (
-                    columnsSanitized[col].type === 'datetime'
-                    ? 'component-input-datetimerange'
-                    : 'component-input-regextext'
+            <span
+              class="mdm-ui-recordsfilter-field"
+              :class="{ 'mdm-ui-recordsfilter-field-locked': isColumnLocked(col) }"
+              @pointerdown.capture="guardFieldInteraction(col, $event)"
+              @keydown.capture="guardFieldInteraction(col, $event)"
+              @focusin.capture="guardFieldInteraction(col, $event)"
+              @click.capture="guardFieldInteraction(col, $event)"
+              @input.capture="guardFieldInteraction(col, $event)"
+              @change.capture="guardFieldInteraction(col, $event)"
+            >
+              <component
+                :is="
+                  (
+                    columnsSanitized[col].type === 'number'
+                    ? 'component-input-numericrange'
+                    : (
+                      columnsSanitized[col].type === 'datetime'
+                      ? 'component-input-datetimerange'
+                      : 'component-input-regextext'
+                    )
                   )
-                )
-              "
-              :value="formFields.columns[col]"
-              class="mdmreport-control"
-              @input="handleFilterChange(col, $event)"
-              placeholder="Type to filter..."
-            />
+                "
+                :value="formFields.columns[col]"
+                class="mdmreport-control"
+                :disabled="isColumnLocked(col)"
+                @input="handleFilterChange(col, $event)"
+                placeholder="Type to filter..."
+              />
+              <span
+                v-if="isColumnLocked(col)"
+                class="mdm-ui-recordsfilter-field-notready"
+                title="Data for this column is still being loaded; filtering is not available yet."
+                aria-hidden="true"
+              >
+                <component-loader-inprogress />
+              </span>
+            </span>
           </label>
         </div>
       </div>
@@ -186,6 +206,49 @@ const FormWrapper = {
       sortingColumn: null,
       sortingAscending: true,
       page: 0,
+    });
+
+    // Columns whose data is still being populated (`notReady: true`) look and
+    // behave like normal filter fields until the user first tries to interact
+    // with them. On that first event the interaction is swallowed, the field
+    // locks into a disabled/greyed state with a rolling-dot spinner, and it
+    // stays locked until the column's `notReady` flag flips back to `false`.
+    const lockedNotReadyColumns = ref({});
+
+    const isColumnLocked = (col) => {
+      const colDef = columnsSanitized.value[col];
+      return !!(colDef && colDef.notReady && lockedNotReadyColumns.value[col]);
+    };
+
+    const guardFieldInteraction = (col, event) => {
+      const colDef = columnsSanitized.value[col];
+      if (!colDef || !colDef.notReady) return;
+      if (!lockedNotReadyColumns.value[col]) {
+        const nextLocked = { ...lockedNotReadyColumns.value };
+        nextLocked[col] = true;
+        lockedNotReadyColumns.value = nextLocked;
+      }
+      // Swallow the triggering event so it cannot change the value or open a
+      // picker. stopPropagation (capture phase) prevents the child input's own
+      // handlers from running; preventDefault (where cancellable) stops focus
+      // and typing.
+      if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+      if (event && typeof event.preventDefault === 'function' && event.cancelable) event.preventDefault();
+    };
+
+    // When a column stops being `notReady`, clear its lock so the field returns
+    // to normal and (if it ever becomes notReady again) requires a fresh first
+    // interaction.
+    watch(columnsSanitized, (cols) => {
+      let changed = false;
+      const next = { ...lockedNotReadyColumns.value };
+      for (const [col, colDef] of Object.entries(cols)) {
+        if (!colDef.notReady && next[col]) {
+          delete next[col];
+          changed = true;
+        }
+      }
+      if (changed) lockedNotReadyColumns.value = next;
     });
 
     const sortComparator = (a,b) => {
@@ -386,6 +449,18 @@ const FormWrapper = {
 
     const handleFilterChange = async (col,$event) => {
       try{
+        const colDef = columnsSanitized.value[col];
+        if (colDef && colDef.notReady) {
+          // Safety net: the capture-phase guards normally swallow the event
+          // before it reaches here, but a notReady column must never store a
+          // filter value. Reveal the locked state instead.
+          if (!lockedNotReadyColumns.value[col]) {
+            const nextLocked = { ...lockedNotReadyColumns.value };
+            nextLocked[col] = true;
+            lockedNotReadyColumns.value = nextLocked;
+          }
+          return;
+        }
         formFields.value.columns[col] = $event.target.value;
       } catch(e) {
         logErr(e);
@@ -437,6 +512,8 @@ const FormWrapper = {
       pagination,
       recordsSorted,
       collapsedInfo,
+      isColumnLocked,
+      guardFieldInteraction,
     };
   },
 };

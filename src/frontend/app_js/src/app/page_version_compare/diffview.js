@@ -349,17 +349,46 @@ const View = {
       return !!v;
     }
 
+    const lineText = (line, side) => {
+      const content = (line && line[side] && line[side].content) || [];
+      return content.map(piece => (piece && piece.txt) || '').join('');
+    };
+
+    const expandCondensedBlocks = (text, side) => {
+      let result = text;
+      const linesArr = linesRef.value || [];
+      for (const line of linesArr) {
+        if (line.type !== 'condensed-block' || !line.condensedState) continue;
+        const removed = line.partRemoved || [];
+        const placeholder = `... Show ${removed.length} more lines ...`;
+        if (result.indexOf(placeholder) === -1) continue;
+        const fullText = removed.map(l => lineText(l, side)).join('\n');
+        result = result.replace(placeholder, fullText);
+      }
+      return result;
+    };
+
     const onCopy = (event) => {
       try {
         const sel = window.getSelection();
         if (!sel || sel.rangeCount === 0) return;
+        const range = sel.getRangeAt(0);
+        const anc = range.commonAncestorContainer;
+        const ancEl = anc.nodeType === 1 ? anc : anc.parentElement;
+        let pane = null;
+        if (ancEl && typeof ancEl.closest === 'function') {
+          pane = ancEl.closest('.pane-left, .pane-right');
+        }
+        if (!pane) return;
+        const side = pane.classList.contains('pane-left') ? 'lhs' : 'rhs';
         const raw = sel.toString();
         // Native selection text is already accurate (including partial-line
-        // offsets). Our only correction is stripping the zero-width-space
-        // placeholders that keep empty lines from being dropped by the
-        // browser's plain-text serialization.
-        if (raw.indexOf('\u200b') === -1) return;
-        const text = raw.replace(/\u200b/g, '');
+        // offsets). Two corrections: strip the zero-width-space placeholders for
+        // empty lines, and expand collapsed "... Show N more lines ..." blocks
+        // into their actual hidden lines (using the exact source side).
+        if (raw.indexOf('\u200b') === -1 && raw.indexOf('... Show ') === -1) return;
+        let text = raw.replace(/\u200b/g, '');
+        text = expandCondensedBlocks(text, side);
         if (event.clipboardData) {
           event.clipboardData.setData('text/plain', text);
           event.preventDefault();

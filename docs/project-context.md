@@ -614,6 +614,23 @@ requirements are met.
 
 Decisions and events with ongoing relevance, newest first.
 
+- (2026-12-06) **Diff view: copy now preserves exact line breaks.** Two fixes,
+  because browser plain-text serialization of per-line block elements is lossy:
+  1) each source line was rendered as its own `<p>` (paragraph), and browsers
+  serialize a paragraph as a *blank line* in the clipboard → copy produced
+  double-spacing; `LineNum`, `LineTxt` and `LineLinkShowTxt` now emit `<div>`
+  (all carry the `code` class), and `styles_diffview.css` re-targets the per-line
+  rules from `.diff-outputs p` to `.diff-outputs .code`. 2) empty `<div>` lines
+  are then dropped entirely on copy (Chromium emits no newline for an empty block,
+  and the `:empty::before` nbsp pseudo-element is not copied), so a `copy` handler
+  (`onCopy` in `diffview.js`) reconstructs the plain text from the `lines` data
+  for multi-line selections: it finds the pane under the selection, collects the
+  selected `data-line-global-index`es, flattens `lines` (expanding condensed
+  blocks per their `condensedState`), and writes the joined text to
+  `clipboardData`. Single-line/word selections still defer to the browser. The
+  fixed `height: 18px` + `white-space: pre` rules keep all four columns
+  (left/right × line-number/content) vertically aligned.
+
 - (2026-12-06) **Records-filter component: `notReady` columns now lock on first
   interaction.** A column whose data is still being populated (`notReady: true`)
   looks and behaves like a normal filter field until the user first tries to use

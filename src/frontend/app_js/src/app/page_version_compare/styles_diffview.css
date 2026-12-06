@@ -32,7 +32,7 @@
   padding-right: 5px;
   padding-left: 0;
 }
-.mdm-git-gui-diffview .diff-outputs p {
+.mdm-git-gui-diffview .diff-outputs .code {
   white-space: pre;
   margin: 0;
   padding: 3px 0 3px;
@@ -42,7 +42,7 @@
   font-weight: 300;
   color: #222;
 }
-.mdm-git-gui-diffview .diff-outputs p:empty::before {
+.mdm-git-gui-diffview .diff-outputs .code:empty::before {
   content: "\00a0";
 }
 .mdm-git-gui-diffview .linenumber-and-content-columns {
@@ -76,6 +76,6 @@
 .mdm-git-gui-diffview .diff-outputs .linenum-col .status-mod {
   background: #ffe959;
 }
-.mdm-git-gui-diffview .mdm-textconv-failed .linenum-col p, .mdm-git-gui-diffview .mdm-textconv-failed .contents p {
+.mdm-git-gui-diffview .mdm-textconv-failed .linenum-col .code, .mdm-git-gui-diffview .mdm-textconv-failed .contents .code {
   background: #e2e2e2;
 }

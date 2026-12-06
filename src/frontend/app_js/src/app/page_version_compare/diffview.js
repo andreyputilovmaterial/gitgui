@@ -150,7 +150,7 @@ function identifyLineStatus(line) {
 const LineNum = {
   props: [ 'line', 'side', ],
   template: `
-<p :class="['code',\`status-\${line[side].status}\`]">{{ line[side].lineNum }}</p>
+<div :class="['code',\`status-\${line[side].status}\`]">{{ line[side].lineNum }}</div>
 `,
   setup() {
     return {};
@@ -160,7 +160,7 @@ const LineNum = {
 const LineTxt = {
   props: [ 'line', 'side', ],
   template: `
-<p :class="['code']"><span v-for="piece in line[side].content" :class="[\`status-\${piece.role}\`]">{{ piece.txt }}</span></p>
+<div :class="['code']" :data-line-global-index="line.globalIndex"><span v-for="piece in line[side].content" :class="[\`status-\${piece.role}\`]">{{ piece.txt }}</span></div>
 `,
   setup() {
     return {};
@@ -170,7 +170,7 @@ const LineTxt = {
 const LineLinkShowTxt = {
   props: [ 'line', 'side', 'setCondensedState', 'linesCount', ],
   template: `
-<p :class="['code']"><a href="#!" @click.prevent="setCondensedState">... Show {{ linesCount }} more lines ...</a></p>
+<div :class="['code']"><a href="#!" @click.prevent="setCondensedState">... Show {{ linesCount }} more lines ...</a></div>
 `,
   setup() {
     return {};
@@ -279,7 +279,7 @@ const View = {
     'repoActions',
   ],
   template: `
-<div class="mdm-git-gui-diffview">
+<div class="mdm-git-gui-diffview" @copy="onCopy">
   <div class="error">{{ error }}</div>
   <template v-if="(!hasValue(statisticsLeft.textFileSize) || !hasValue(statisticsRight.textFileSize)) && !error">Querying data, please wait...</template>
   <template v-else-if="memorysave">
@@ -348,6 +348,71 @@ const View = {
         return true;
       return !!v;
     }
+
+    const lineText = (line, side) => {
+      const content = (line && line[side] && line[side].content) || [];
+      return content.map(piece => (piece && piece.txt) || '').join('');
+    };
+
+    const flattenSideTexts = (side) => {
+      const out = [];
+      const linesArr = linesRef.value || [];
+      for (const line of linesArr) {
+        if (line.type === 'line') {
+          out.push({ globalIndex: line.globalIndex, text: lineText(line, side) });
+        } else if (line.type === 'condensed-block') {
+          const begin = line.partBegin || [];
+          const removed = line.condensedState ? [] : (line.partRemoved || []);
+          const end = line.partEnd || [];
+          const seq = begin.concat(removed, end);
+          for (const l of seq) {
+            out.push({ globalIndex: l.globalIndex, text: lineText(l, side) });
+          }
+        }
+      }
+      return out;
+    };
+
+    const onCopy = (event) => {
+      try {
+        const sel = window.getSelection();
+        if (!sel || sel.rangeCount === 0) return;
+        const range = sel.getRangeAt(0);
+        if (range.collapsed) return;
+        const anc = range.commonAncestorContainer;
+        const ancEl = anc.nodeType === 1 ? anc : anc.parentElement;
+        let pane = null;
+        if (ancEl && typeof ancEl.closest === 'function') {
+          pane = ancEl.closest('.pane-left, .pane-right');
+        }
+        if (!pane) return;
+        const side = pane.classList.contains('pane-left') ? 'lhs'
+          : pane.classList.contains('pane-right') ? 'rhs' : null;
+        if (!side) return;
+        const contentEl = pane.querySelector('.contents');
+        if (!contentEl) return;
+        const selected = {};
+        const lineEls = contentEl.querySelectorAll('[data-line-global-index]');
+        for (let i = 0; i < lineEls.length; i++) {
+          const el = lineEls[i];
+          if (range.intersectsNode(el)) {
+            selected[Number(el.getAttribute('data-line-global-index'))] = true;
+          }
+        }
+        if (Object.keys(selected).length < 2) return;
+        const flat = flattenSideTexts(side);
+        const text = flat
+          .filter(l => selected[l.globalIndex] === true)
+          .map(l => l.text)
+          .join('\n');
+        if (event.clipboardData) {
+          event.clipboardData.setData('text/plain', text);
+          event.preventDefault();
+        }
+      } catch (e) {
+        props.repoActions.logError(`Failed when preparing copy text: ${e}`);
+      }
+    };
 
     const fetchDataLeft = async () => {
       try {
@@ -530,7 +595,7 @@ const View = {
         memorySaveOffPromiseContext.resolve(true);
     });
 
-    return { error, lines: linesRef, hasValue, statisticsLeft, statisticsRight, memorysave };
+    return { error, lines: linesRef, hasValue, statisticsLeft, statisticsRight, memorysave, onCopy };
   },
 }
 

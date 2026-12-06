@@ -47,6 +47,17 @@ def textconv(inpFile,filename):
         stream_info=StreamInfo(
             # mimetype="application/something",
             extension=Path(filename).suffix,
+            # Prefer UTF-8 over ANSI code pages. Text files carry no encoding
+            # marker, so ANSI "localized text" is already ambiguous at best;
+            # MarkItDown's default charset detection (charset_normalizer) can
+            # misdetect a valid UTF-8 file as cp1250/cp1252 and turn "…" into
+            # "â€¦". Textconv is read-only, so the worst a UTF-8 preference can
+            # do is misrender bytes as a replacement character. Binary formats
+            # (docx/xlsx/pdf/…) don't use `charset` at all, and a genuine ANSI
+            # text file still decodes correctly: MarkItDown tries this UTF-8
+            # guess first, and on a strict-decode failure falls back to its own
+            # charset detection.
+            charset='utf-8',
         ),
     )
     return result.text_content

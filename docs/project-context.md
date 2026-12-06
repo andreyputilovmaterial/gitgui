@@ -614,6 +614,17 @@ requirements are met.
 
 Decisions and events with ongoing relevance, newest first.
 
+- (2026-12-06) **textconv: prefer UTF-8 over ANSI in the markitdown processor.**
+  MarkItDown's plain-text converter delegates to `charset_normalizer`, which can
+  misdetect a valid UTF-8 file as an ANSI code page (cp1250/cp1252) and render
+  "…" as "â€¦" (and "→" as "â†’") in diffs/file views. `src/textconv/processors/
+  markitdown/__init__.py` now passes `charset='utf-8'` to `StreamInfo`, so UTF-8
+  is the preferred guess. MarkItDown still falls back to its own charset
+  detection for genuine ANSI text (the strict UTF-8 guess fails first), and the
+  binary formats it also handles (docx/xlsx/pdf/…) never read `charset` at all,
+  so nothing regresses. Regression test in `tests/test_textconv_markitdown.py`
+  (mocks `charset_normalizer.from_bytes` to force the ANSI misdetection).
+
 - (2026-12-06) **Compare page: commit message now rendered inline; two wording
   updates.** Removed the boxed / green-left-bar styling on the compare page's
   commit-message field (`.mdm-git-gui-historydiff-revision-info

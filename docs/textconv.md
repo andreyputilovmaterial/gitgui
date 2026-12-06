@@ -172,6 +172,24 @@ Formats are detected by content magic, not just the filename:
 Unrecognized bytes fail early with a readable error; the normal `type`/`hash`/
 `bytes_consumed` headers still wrap the listing as for any other processor.
 
+## Encoding preference: UTF-8 over ANSI
+
+Text files carry no encoding marker, so an ANSI code page is never more correct
+than UTF-8 for content whose bytes happen to be ambiguous — at best it is a guess
+that happens to render some localized text. Textconv therefore prefers **UTF-8**
+for text content, and treats textconv as read-only: the worst case is a byte being
+shown as a replacement character, never corruption of the underlying file.
+
+- The `text` processor (`src/textconv/processors/text/__init__.py`) decodes with
+  UTF-8 (honoring a BOM) using `errors='replace'`.
+- The `markitdown` processor (`src/textconv/processors/markitdown/__init__.py`)
+  passes `charset='utf-8'` to MarkItDown's `StreamInfo`, overriding
+  `charset_normalizer`'s ANSI misdetection (which could render "…" as "â€¦").
+  Genuine ANSI text still decodes: MarkItDown tries the UTF-8 guess first, and on
+  a strict-decode failure falls back to its own charset detection. Binary formats
+  MarkItDown also handles (docx/xlsx/pdf/…) never read `charset`, so they are
+  unaffected.
+
 ## The hardcoded prefix (design note)
 
 The marker string is duplicated verbatim in `src/textconv/__init__.py` and

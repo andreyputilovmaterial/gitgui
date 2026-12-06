@@ -614,6 +614,19 @@ requirements are met.
 
 Decisions and events with ongoing relevance, newest first.
 
+- (2026-12-07) **New `docs/diffing.md` — canonical reference for the diff
+  feature.** Documents the two-pass comparison model (coarse line-level pass,
+  then a word/token-level re-comparison over *every* region including the
+  unchanged ones — which is what surfaces indentation differences); the
+  change/context block distinction and context collapsing (prefix + clickable
+  "Show N more lines" placeholder + suffix, threshold `2×10 + 10 = 30` lines);
+  the current purely-frontend / interface-blocking run location plus the
+  worker/backend/combine enhancement options; and the backend-diff pros/cons
+  (parallelism vs the single-input pipe model and the double-edged "later point
+  of materialization"). Also added to the doc map in `docs/dev-docs.md`.
+  Frames compare-revisions as the key/first consumer, with wider usage planned
+  across views (e.g. the welcome page's `(show changes)` placeholder).
+
 - (2026-12-06) **Diff view: copy now preserves exact line breaks, exact selection
   offsets, and full (uncollapsed) content.** Browser plain-text serialization of
   per-line block elements is lossy, so: 1) each source line was rendered as its

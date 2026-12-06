@@ -42,9 +42,6 @@
   font-weight: 300;
   color: #222;
 }
-.mdm-git-gui-diffview .diff-outputs .code:empty::before {
-  content: "\00a0";
-}
 .mdm-git-gui-diffview .linenumber-and-content-columns {
   display: flex;
   flex-direction: row;

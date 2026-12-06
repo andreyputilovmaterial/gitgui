@@ -160,7 +160,7 @@ const LineNum = {
 const LineTxt = {
   props: [ 'line', 'side', ],
   template: `
-<div :class="['code']" :data-line-global-index="line.globalIndex"><span v-for="piece in line[side].content" :class="[\`status-\${piece.role}\`]">{{ piece.txt }}</span></div>
+<div :class="['code']"><span v-for="piece in line[side].content" :class="[\`status-\${piece.role}\`]">{{ piece.txt }}</span><template v-if="!(line[side].content && line[side].content.length)">&#8203;</template></div>
 `,
   setup() {
     return {};
@@ -349,62 +349,17 @@ const View = {
       return !!v;
     }
 
-    const lineText = (line, side) => {
-      const content = (line && line[side] && line[side].content) || [];
-      return content.map(piece => (piece && piece.txt) || '').join('');
-    };
-
-    const flattenSideTexts = (side) => {
-      const out = [];
-      const linesArr = linesRef.value || [];
-      for (const line of linesArr) {
-        if (line.type === 'line') {
-          out.push({ globalIndex: line.globalIndex, text: lineText(line, side) });
-        } else if (line.type === 'condensed-block') {
-          const begin = line.partBegin || [];
-          const removed = line.condensedState ? [] : (line.partRemoved || []);
-          const end = line.partEnd || [];
-          const seq = begin.concat(removed, end);
-          for (const l of seq) {
-            out.push({ globalIndex: l.globalIndex, text: lineText(l, side) });
-          }
-        }
-      }
-      return out;
-    };
-
     const onCopy = (event) => {
       try {
         const sel = window.getSelection();
         if (!sel || sel.rangeCount === 0) return;
-        const range = sel.getRangeAt(0);
-        if (range.collapsed) return;
-        const anc = range.commonAncestorContainer;
-        const ancEl = anc.nodeType === 1 ? anc : anc.parentElement;
-        let pane = null;
-        if (ancEl && typeof ancEl.closest === 'function') {
-          pane = ancEl.closest('.pane-left, .pane-right');
-        }
-        if (!pane) return;
-        const side = pane.classList.contains('pane-left') ? 'lhs'
-          : pane.classList.contains('pane-right') ? 'rhs' : null;
-        if (!side) return;
-        const contentEl = pane.querySelector('.contents');
-        if (!contentEl) return;
-        const selected = {};
-        const lineEls = contentEl.querySelectorAll('[data-line-global-index]');
-        for (let i = 0; i < lineEls.length; i++) {
-          const el = lineEls[i];
-          if (range.intersectsNode(el)) {
-            selected[Number(el.getAttribute('data-line-global-index'))] = true;
-          }
-        }
-        if (Object.keys(selected).length < 2) return;
-        const flat = flattenSideTexts(side);
-        const text = flat
-          .filter(l => selected[l.globalIndex] === true)
-          .map(l => l.text)
-          .join('\n');
+        const raw = sel.toString();
+        // Native selection text is already accurate (including partial-line
+        // offsets). Our only correction is stripping the zero-width-space
+        // placeholders that keep empty lines from being dropped by the
+        // browser's plain-text serialization.
+        if (raw.indexOf('\u200b') === -1) return;
+        const text = raw.replace(/\u200b/g, '');
         if (event.clipboardData) {
           event.clipboardData.setData('text/plain', text);
           event.preventDefault();

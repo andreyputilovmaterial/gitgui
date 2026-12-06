@@ -614,20 +614,20 @@ requirements are met.
 
 Decisions and events with ongoing relevance, newest first.
 
-- (2026-12-06) **Diff view: copy now preserves exact line breaks.** Two fixes,
-  because browser plain-text serialization of per-line block elements is lossy:
-  1) each source line was rendered as its own `<p>` (paragraph), and browsers
-  serialize a paragraph as a *blank line* in the clipboard → copy produced
-  double-spacing; `LineNum`, `LineTxt` and `LineLinkShowTxt` now emit `<div>`
-  (all carry the `code` class), and `styles_diffview.css` re-targets the per-line
-  rules from `.diff-outputs p` to `.diff-outputs .code`. 2) empty `<div>` lines
-  are then dropped entirely on copy (Chromium emits no newline for an empty block,
-  and the `:empty::before` nbsp pseudo-element is not copied), so a `copy` handler
-  (`onCopy` in `diffview.js`) reconstructs the plain text from the `lines` data
-  for multi-line selections: it finds the pane under the selection, collects the
-  selected `data-line-global-index`es, flattens `lines` (expanding condensed
-  blocks per their `condensedState`), and writes the joined text to
-  `clipboardData`. Single-line/word selections still defer to the browser. The
+- (2026-12-06) **Diff view: copy now preserves exact line breaks and exact
+  selection offsets.** Browser plain-text serialization of per-line block
+  elements is lossy, so two fixes: 1) each source line was rendered as its own
+  `<p>` (paragraph), which browsers serialize as a *blank line* → double-spacing;
+  `LineNum`, `LineTxt` and `LineLinkShowTxt` now emit `<div>` (all carry the
+  `code` class), and `styles_diffview.css` re-targets the per-line rules from
+  `.diff-outputs p` to `.diff-outputs .code`. 2) empty `<div>` lines are then
+  dropped entirely on copy (Chromium emits no newline for an empty block, and a
+  `:empty::before` nbsp pseudo-element is not copied). So empty lines are now
+  rendered with a real zero-width-space (`&#8203;`, U+200B) text node, and a
+  `copy` handler (`onCopy` in `diffview.js`) takes the native `sel.toString()`
+  (which is offset-accurate) and strips the U+200B placeholders — only when the
+  selection actually contains one, so everything else copies natively. This keeps
+  empty lines (stripped back to truly empty) *and* partial-line accuracy. The
   fixed `height: 18px` + `white-space: pre` rules keep all four columns
   (left/right × line-number/content) vertically aligned.
 

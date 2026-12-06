@@ -6,7 +6,7 @@
 
 ## Things to consider, reminders, random thoughts
 
-- Wording updates: "No files were changed since they were last " -> "No tracked files...", "Set "filter=data" arg (safety constraint)" -> "Set "filter=data" tar arg (safety constraint)"
+- (done) Wording updates: "No files were changed since they were last " -> "No tracked files...", "Set "filter=data" arg (safety constraint)" -> "Set "filter=data" tar arg (safety constraint)"
 - (done) On file viewer page, add "show all headers" below "textconv: xxx"
 - (done) When calling file viewer window, make a callback to download the file, and pass it as props to files viewer, and when it shows itself in a modal window, add a button "Download" next to "Close" that calls that callback (with spinner over button until action finishes)
 - On "View files from revision ... Date/time ... Author ... Commit message ...", add a link "Compare to..."

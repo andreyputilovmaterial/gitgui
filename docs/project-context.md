@@ -439,6 +439,9 @@ requirements are met.
   (`.mdm-git-gui-historydiff-revision-info`) above the diff records: `Left`/`Right`,
   each with hash, author, date/time and commit message (author/date/message are
   only rendered when present, via a `hasText` helper returned from `setup`).
+  The commit message field renders inline like the other fields ("Commit
+  message: …"); its earlier boxed / green-left-bar styling
+  (`.revision-field-message .value`) was removed.
 - Metadata is looked up from `repoStatus.historyData.history` (the same
   `git log --pretty=format:%H%x1f%an%x1f%s%x1f%ad` payload the history overview
   uses), so no extra git call is made. `worktree`/`index` are handled as
@@ -610,6 +613,17 @@ requirements are met.
 ## History
 
 Decisions and events with ongoing relevance, newest first.
+
+- (2026-12-06) **Compare page: commit message now rendered inline; two wording
+  updates.** Removed the boxed / green-left-bar styling on the compare page's
+  commit-message field (`.mdm-git-gui-historydiff-revision-info
+  .revision-field-message .value` in `page_version_compare/style.css`) so it
+  renders inline like the other revision fields ("Commit message: …"). Applied
+  two roadmap wording updates: the welcome "up to date" message now reads "No
+  tracked files were changed since they were last saved in the history." (was
+  "No files were changed…"), and the bulk-restore checkbox now reads "Set
+  \"filter=data\" tar arg (safety constraint)" (was "… arg (safety constraint)").
+  Roadmap item marked done.
 
 - (2026-12-06) **Fixed job `promiseDownloadLinkReady` never rejecting on failure.**
   The compare-diff pipe (`git cat-file | textconv`) hung forever with

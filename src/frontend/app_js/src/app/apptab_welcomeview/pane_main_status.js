@@ -34,7 +34,7 @@ const WelcomeUptodateView = {
   ],
   template: `
 <div class="mdm-git-gui-welcomeview-uptodate">
-  <p>No files were changed since they were last saved in the history.</p>
+  <p>No tracked files were changed since they were last saved in the history.</p>
 </div>
 `,
   setup() {

@@ -26,7 +26,7 @@ const ModalConfirmContinueIfPathsNotVerified = {
     </label>
     <label v-if="tarfileFilterSupported" class="bulk-restore-option">
       <input class="bulk-restore-option-checkbox" type="checkbox" v-model="formFields.filterData" />
-      <span class="bulk-restore-option-text">Set "filter=data" arg (safety constraint)</span>
+      <span class="bulk-restore-option-text">Set "filter=data" tar arg (safety constraint)</span>
     </label>
   </div>
   <div class="buttons-confirm">

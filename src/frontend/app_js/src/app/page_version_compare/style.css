@@ -32,14 +32,6 @@
   margin-right: 7px;
 }
 
-.mdm-git-gui-historydiff-revision-info .revision-field-message .value {
-  display: block;
-  margin-top: 3px;
-  border: 1px solid #eee;
-  padding: 7px 14px;
-  box-shadow: inset 4px 0 0 0 #385;
-}
-
 @container (min-width: 700px) {
   .mdm-git-gui-historydiff-revision-info {
     grid-template-columns: 1fr 1fr;

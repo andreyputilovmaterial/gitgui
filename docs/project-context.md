@@ -611,6 +611,20 @@ requirements are met.
 
 Decisions and events with ongoing relevance, newest first.
 
+- (2026-12-06) **File viewer: "Download" button in the modal.** The file viewer
+  modal (`window_fileviewer`) now shows a "Download" button next to "Close".
+  Each caller (`page_files_local_list/component_record.js`,
+  `component_record_compact.js`, and
+  `page_files_within_revision_list/component_record.js`) builds a `downloadFile`
+  callback and passes it as the `onDownload` prop. The modal's `handleDownload`
+  awaits it and overlays a spinner (`component-loader-spinner`) on the dimmed
+  button (`.mdm-git-gui-fileview-download` is `position: relative`) until the
+  action finishes, reporting failures through `repoActions.logError` + the
+  in-modal `error` line. Worktree files stream via the `cat` job command
+  (`executeGitBinaryCommand(['cat', filepath])`); revision files stream via
+  `git cat-file blob <hash>:<path>` — both trigger a browser download from
+  `jobData.getDownloadUrl(filename)`.
+
 - (2026-12-06) **Records filter: bottom pagination stays visible when collapsed;**
   **both pagination bars got standard spacing.** The collapse toggle used to
   hide the whole box, including the bottom page-number bar. Now the bottom bar

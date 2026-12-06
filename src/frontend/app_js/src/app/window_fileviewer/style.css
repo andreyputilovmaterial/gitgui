@@ -51,3 +51,19 @@
   padding: 2px 0;
   overflow-wrap: anywhere;
 }
+
+.mdm-git-gui-fileview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--mdm-space-0-5x);
+}
+.mdm-git-gui-fileview-actions .mdm-btn.mdm-modal-close {
+  margin: var(--mdm-space-0-5x) 0 0;
+}
+.mdm-git-gui-fileview-download {
+  position: relative;
+}
+.mdm-git-gui-fileview-download-label-busy {
+  opacity: 0.35;
+}

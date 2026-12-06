@@ -19,6 +19,7 @@ const View = {
     'contentAsText',
     'repoStatus',
     'repoActions',
+    'onDownload',
     'resolve','reject', /* could both be called to close this window - parent will destroy the component once called */
   ],
   template: `
@@ -36,7 +37,13 @@ const View = {
         </div>
       </div>
       <textarea readonly disabled class="mdm-git-gui-filecontents">{{ contentAsText }}</textarea>
-      <div><button type="submit" class="mdm-btn mdm-modal-close">Close</button></div>
+      <div class="mdm-git-gui-fileview-actions">
+        <button type="submit" class="mdm-btn mdm-modal-close">Close</button>
+        <button v-if="!!onDownload" type="button" class="mdm-btn mdm-modal-close mdm-git-gui-fileview-download" :disabled="downloadBusy" @click.prevent="handleDownload">
+          <span class="mdm-git-gui-fileview-download-label" :class="{ 'mdm-git-gui-fileview-download-label-busy': downloadBusy }">Download</span>
+          <component-loader-spinner v-if="downloadBusy" />
+        </button>
+      </div>
     </fieldset>
   </form>
 </div>
@@ -51,6 +58,25 @@ const View = {
     const resourcepathFilepathPart = ref( isPathWithRevision(props.resourcepath) ? `${props.resourcepath}`.replace(/^(\w+):(.*)$/,'$2') : props.resourcepath );
     const isFailed = ref(Object.keys(props?.headersRecognized || {}).includes('error'));
     const showAllHeaders = ref(false);
+    const downloadBusy = ref(false);
+
+    const handleDownload = async () => {
+      if( typeof props.onDownload!=='function' )
+        return;
+      try {
+        downloadBusy.value = true;
+        error.value = '';
+        await props.onDownload();
+        error.value = '';
+      } catch(e) {
+        if( e instanceof Error ) {
+          props.repoActions.logError(`Failed to download file: ${e}`);
+          error.value = e;
+        }
+      } finally {
+        downloadBusy.value = false;
+      }
+    };
 
     onMounted(async () => {
       await Promise.all([
@@ -65,6 +91,8 @@ const View = {
       isFailed,
       isPathWithRevision,
       showAllHeaders,
+      downloadBusy,
+      handleDownload,
     };
   },
 };

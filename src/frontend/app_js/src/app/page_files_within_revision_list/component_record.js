@@ -58,6 +58,7 @@ const Record = {
             contentAsText: content.text,
             contentHeaders: content.headers,
             headersRecognized: content.headersRecognized,
+            onDownload: downloadFile,
           }));
         } finally {
           fileViewLinkWindowIsOpen.value = false;
@@ -80,46 +81,28 @@ const Record = {
       }
     };
 
+    const downloadFile = async () => {
+      const jobData = await props.repoActions.executeGitBinaryCommand(['git','cat-file','blob',`${props.hash}:${props.filepath}`],{is_interactive:true,});
+      await jobData.promiseDownloadLinkReady;
+      const filename = `${props.filepath}`.split('/').pop();
+      const downloadUrl = jobData.getDownloadUrl(filename);
+      const a = document.createElement('a');
+      a.href = downloadUrl;
+      a.download = filename;
+      a.click();
+    };
+
     const handleDownloadFile = async () => {
       // git show <revision>:<path>
       // git cat-file blob
-      const notEmpty = v => { if(!v) return false; if(/^\s*$/.test(v)) return false; return true; };
       try {
         fileDownloadLinkBusy.value = true;
         error.value = '';
-        const jobData = await props.repoActions.executeGitBinaryCommand(['git','cat-file','blob',`${props.hash}:${props.filepath}`],{is_interactive:true,});
-        await jobData.promiseDownloadLinkReady;
-        const filename = `${props.filepath}`.split('/').pop();
-        const downloadUrl = await jobData.getDownloadUrl(filename);
-        const a = document.createElement('a');
-        a.href = downloadUrl;
-        a.download = filename;
-        a.click();
-        // const fileData = await fetch(
-        //   downloadUrl,
-        //     {method: 'GET',
-        //     headers: {
-        //         "Content-Type": "application/octet-stream"
-        //     },
-        //   },
-        // );
-        // if (!fileData.ok) {
-        //   throw new Error(`Download failed: HTTP: ${fileData.status}`)
-        // };
-        // const blob = await fileData.blob();
-        // const blobUrl = URL.createObjectURL(blob);
-        // const a = document.createElement('a');
-        // a.href = blobUrl;
-        // a.download = 'report.pdf';
-        // a.click();
-        // URL.revokeObjectURL(blobUrl);
+        await downloadFile();
         error.value = '';
-        fileDownloadLinkBusy.value = false;
-
       } catch(e) {
         props.repoActions.logError(`Failed fetching file for hash "${props.hash}", path "${props.filepath}": ${e}`);
         error.value = e;
-        fileDownloadLinkBusy.value = false;
         throw e;
       } finally {
         fileDownloadLinkBusy.value = false;

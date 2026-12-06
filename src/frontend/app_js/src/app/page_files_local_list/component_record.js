@@ -72,6 +72,17 @@ const Record = {
     const fileModifiedIndex = computed(()=>!(fileStatus.value===null) && !(fileStatus.value?.index==='.'));
     const fileMergeConflict = computed(()=>!(fileStatus.value===null) && ((fileStatus.value?.worktree==='U')||(fileStatus.value?.index==='U')));
 
+    const downloadFile = async () => {
+      const filename = `${props.filepath}`.split('/').pop();
+      const jobData = await props.repoActions.executeGitBinaryCommand(['cat', `${props.filepath}`], {is_interactive:true,});
+      await jobData.promiseDownloadLinkReady;
+      const downloadUrl = jobData.getDownloadUrl(filename);
+      const a = document.createElement('a');
+      a.href = downloadUrl;
+      a.download = filename;
+      a.click();
+    };
+
     const navigateFileViewPage = async () => {
       try {
         fileViewLinkBusy.value = true;
@@ -91,6 +102,7 @@ const Record = {
             contentAsText: content.text,
             contentHeaders: content.headers,
             headersRecognized: content.headersRecognized,
+            onDownload: downloadFile,
           }));
         } finally {
           fileViewLinkWindowIsOpen.value = false;

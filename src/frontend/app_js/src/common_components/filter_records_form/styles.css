@@ -161,3 +161,42 @@ border-radius: .18em;
   margin: 0 0 0 -15px;
   line-height: 1.2;
 }
+
+
+/* Bottom (repeat) pagination — a standalone .mdmreport-banner below the records.
+   It keeps the banner's standard padding above and below the page bars (the
+   shared compact-row negative margins are dropped here) and lays the "Page:"
+   label across the top border like a fieldset legend, so it doesn't add height
+   to the row. */
+.mdm-ui-recordsfilter .mdmreport-banner.mdm-ui-recordsfilter-pagination-repeat-bottom {
+  margin-top: var(--mdm-space-0-5x);
+}
+
+.mdm-ui-recordsfilter-pagination-repeat-bottom .mdm-ui-recordsfilter-pagination-label {
+  display: block;
+  position: absolute;
+  top: -11px;
+  background: #fff;
+  padding-top: .1em;
+  padding-left: .5em;
+  padding-right: .5em;
+  margin-left: -.5em;
+}
+
+/* Page bars in both the top and bottom pagination sit against the banner's
+   standard padding: drop the shared compact-row negative vertical margins and
+   the matching wrapped-row gap compensation. */
+.mdm-ui-recordsfilter-pagination .pagination-page-indices {
+  row-gap: 7px;
+  margin-top: 0;
+}
+
+.mdm-ui-recordsfilter-pagination .pagination-page-indices .nav-page,
+.mdm-ui-recordsfilter-pagination .pagination-page-indices .nav-page:active,
+.mdm-ui-recordsfilter-pagination .pagination-page-indices .nav-page:link,
+.mdm-ui-recordsfilter-pagination .pagination-page-indices .nav-page:visited,
+.mdm-ui-recordsfilter-pagination .pagination-page-indices .nav-page:hover {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+

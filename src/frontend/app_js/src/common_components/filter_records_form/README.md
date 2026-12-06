@@ -24,6 +24,8 @@ the filter/sort controls and hands you back the processed list.
   page's primary content and by modal windows. When collapsed, the left side
   shows a one-line summary — `Page <n> of <m>`, plus
   `filtering: shown <x> of <y>` only while at least one filter is active.
+  The bottom page-number bar stays visible in the collapsed state (only the
+  filter/sort controls and the top page bar are hidden).
 
 ## Props
 

@@ -138,8 +138,9 @@ const FormWrapper = {
   <div class="mdm-ui-recordsfilter-content">
     <slot :records="recordsSorted" />
   </div>
-  <div v-if="!collapsed && pagination.length > 1" class="mdm-ui-recordsfilter-pagination mdm-ui-recordsfilter-pagination-repeat-bottom mdmreport-banner mdmreport-controls">
-    Page: <span class="pagination-page-indices">
+  <div v-if="pagination.length > 1" class="mdm-ui-recordsfilter-pagination mdm-ui-recordsfilter-pagination-repeat-bottom mdmreport-banner mdmreport-controls">
+    <span class="mdm-ui-recordsfilter-pagination-label">Page:</span>
+    <span class="pagination-page-indices">
       <page-nav
         v-for="p in pagination"
         :key="p.index"

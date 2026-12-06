@@ -361,6 +361,16 @@ requirements are met.
   The summary carries `margin-left: -15px` to cancel the banner's 14px padding
   + 1px border, so it sits flush with the page content edge (the toggle keeps
   the same right-edge position in both states).
+- Bottom pagination stays visible when collapsed (2026-12-06): the collapse
+  toggle no longer hides the bottom page-number bar — its `v-if` is now just
+  `pagination.length > 1`. The bar is reformatted as a standalone banner: a 15px
+  top margin (`--mdm-space-0-5x`), the banner's own 14px padding above and below
+  the page bars, and its `Page:` label is absolutely positioned (`top: -11px`)
+  across the top border like a fieldset legend so it no longer adds a row of
+  height. The same standard-padding fix was applied to the top banner's page
+  bar: the shared `.nav-page` -5px vertical margins are neutralized to `0` on
+  `.mdm-ui-recordsfilter-pagination` (both bars) and the wrapped-row gap
+  compensation is reset to `row-gap: 7px`.
 
 ## File picker component (frontend)
 
@@ -572,11 +582,10 @@ requirements are met.
   column `minmax(0, …)` + `overflow-wrap: anywhere` so its text wraps (the files
   list now uses this). `page_files_within_revision_list/style.css` still has the
   unconditional-grid anti-pattern.
-- `filter_records_form` pagination: `.nav-page` buttons carry `-5px` vertical
-  margins to keep the page row compact, so a bare `gap: 7px` on
-  `.pagination-page-indices` collapses to a **-3px overlap** on wrapped rows
-  (7 − 5 − 5). Use `column-gap: 7px` + `row-gap: 17px` instead (17 − 5 − 5 = a
-  7px visible gap matching the horizontal one).
+- `filter_records_form` pagination: `.nav-page` vertical margins are now
+  neutralized to `0` (scoped to `.mdm-ui-recordsfilter-pagination`, i.e. both the
+  top and bottom bars), so the page bars sit flush against the banner's standard
+  14px padding; wrapped rows use a plain `row-gap: 7px`.
 - **Keep-alive form:** the naive `<keep-alive><router-view/></keep-alive>` does
   NOT work — `RouterView` renders the matched component *inside* itself, so that
   caches the `RouterView` instance (not the page) and page state is lost. Use
@@ -601,6 +610,19 @@ requirements are met.
 ## History
 
 Decisions and events with ongoing relevance, newest first.
+
+- (2026-12-06) **Records filter: bottom pagination stays visible when collapsed;**
+  **both pagination bars got standard spacing.** The collapse toggle used to
+  hide the whole box, including the bottom page-number bar. Now the bottom bar
+  renders whenever there is more than one page (`v-if="pagination.length > 1"`),
+  so a collapsed list still has page navigation below the records. Its `Page:`
+  word was wrapped in a `.mdm-ui-recordsfilter-pagination-label` span and styled
+  as an absolutely positioned fieldset-style legend across the top border; a
+  15px top margin and standard banner padding replace the previous compact row.
+  The shared `.nav-page` -5px vertical margins (which made the page bars sit too
+  close to the banner's bottom border) are neutralized to `0` on
+  `.mdm-ui-recordsfilter-pagination` for both the top and bottom bars, with
+  `row-gap: 7px` for wrapped rows.
 
 - (2026-12-06) **File viewer: "show all headers" link.** Below the "Textconv
   processor: …" line in `window_fileviewer` there is now a muted `#444`,

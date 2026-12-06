@@ -124,6 +124,7 @@ def handle_git_command(net_request_handler, event_data: dict, app_data: dict):
     WebResponse = app_data.get('iface').get('WebResponse')
     call_cli_command_initiate = app_data.get('iface').get('cli_command_initiate')
     call_cli_initiate_from_function = app_data.get('iface').get('cli_initiate_from_function')
+    call_cli_initiate_from_multiinput_function = app_data.get('iface').get('cli_initiate_from_multiinput_function')
     call_cli_command_get_job = app_data.get('iface').get('cli_command_get_job')
     call_cli_command_terminate_job = app_data.get('iface').get('cli_command_terminate_job')
     call_cli_command_get_job_stdout_reader = app_data.get('iface').get('cli_command_get_job_stdout_reader')
@@ -488,6 +489,70 @@ def handle_git_command(net_request_handler, event_data: dict, app_data: dict):
             headers = headers,
         )
 
+    def handle_join(net_request_handler):
+        """Attach one multi-input participant to N producers' stdout (POST /command/join).
+
+        Body: { "inputs": [jobId1, jobId2, ...], "processor": "diff", "args": [...] }.
+        Grabs each producer's stdout_reader and passes the resulting list of
+        streams as the participant's single input list. Response is HTTP 202 with
+        a job dict (new job id + download_url). See docs/streaming-jobs.md.
+        """
+
+        def error_response(status_code, message):
+            return WebResponse(
+                status_code=status_code,
+                content_type='application/json',
+                body=json.dumps({'error': message}, cls=JSONEncoder),
+                headers=[],
+            )
+
+        path_with_query = net_request_handler.path
+        path_parsed = f'{urlparse(path_with_query).path}'
+        path_parts = [ unquote(p) for p in path_parsed.split('/') ]
+
+        body = net_request_handler.request_body.read()
+        try:
+            payload = json.loads(body)
+        except Exception:
+            payload = None
+        if not isinstance(payload, dict):
+            return error_response(400, 'handle_join: request body must be a JSON object')
+
+        input_ids = payload.get('inputs')
+        processor_name = payload.get('processor')
+        args_rest = payload.get('args', [])
+
+        if not isinstance(input_ids, list) or not input_ids:
+            return error_response(400, 'handle_join: "inputs" must be a non-empty list of job ids')
+        if not processor_name:
+            return error_response(400, 'handle_join: "processor" is required')
+
+        input_streams = []
+        for job_id in input_ids:
+            reader = call_cli_command_get_job_stdout_reader(job_id, app_data)
+            if not reader:
+                return error_response(415, f'handle_join: job does not provide reader: {job_id}')
+            input_streams.append(reader())
+
+        processor = app_data.get('iface', {}).get('output_postprocessors', {}).get(processor_name, None)
+        if not processor:
+            return error_response(404, f'handle_join: output postprocessor not found: {processor_name}')
+
+        job_dict = call_cli_initiate_from_multiinput_function(processor, args_rest, input_streams, app_data, {})
+
+        job_id = job_dict.get('job_id')
+        headers = []
+        filename = '%FILENAME%'
+        url_get_rawbytes = make_download_url(path_parts, job_id, filename)
+        job_dict['download_url'] = url_get_rawbytes
+        headers.append(('Location', f'{url_get_rawbytes}',))
+        return WebResponse(
+            status_code = 202,
+            content_type = 'application/json',
+            body = json.dumps(job_dict, cls=JSONEncoder),
+            headers = headers,
+        )
+
     path_with_query = net_request_handler.path
     path_parsed = f'{urlparse(path_with_query).path}'
     method = net_request_handler.command
@@ -495,6 +560,8 @@ def handle_git_command(net_request_handler, event_data: dict, app_data: dict):
     try:
         if method=='POST' and path_parsed=='/command':
             renderer = handle_initiate_new_command
+        elif method=='POST' and path_parsed=='/command/join':
+            renderer = handle_join
         elif path_parsed.startswith('/command/'):
             if method=='GET' and re.match(r'^/command/[^/]*/stdout\b.*',path_parsed):
                 renderer = handle_send_binary_data

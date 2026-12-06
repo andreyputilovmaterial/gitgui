@@ -16,6 +16,20 @@ GET) drains.
 The producer and this function run concurrently, so whoever wires the pipe must
 start draining this function's stdout before awaiting the producer's completion.
 See docs/streaming-jobs.md.
+
+There is a single registry for all participants. A participant that consumes
+several producers (e.g. a diff of two sources) is registered here exactly the
+same way, but it is wired and executed as a "multi-input-function" job by
+`cli_proxy_caller/job_task_processors/handle_task_from_function_multi.py`, with
+the signature:
+
+    fn(stdin_streams, stdout_stream, stderr_stream, *args)
+
+where `stdin_streams` is a non-empty list/tuple of readable file objects (each
+the stdout reader of an upstream producer). It is the *caller's* responsibility
+to wire a given processor with the right kind of input: a single file object
+(via `initiate_from_function`) or a list of file objects (via
+`initiate_from_multiinput_function`).
 """
 
 

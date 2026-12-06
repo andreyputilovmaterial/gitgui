@@ -34,10 +34,12 @@
 from .handle_run_cli_command import handler as process_run_cli_command
 from .handle_interactive_command import handler as process_interactive_commands
 from .handle_task_from_function import handler as process_task_from_function
+from .handle_task_from_function_multi import handler as process_task_from_function_multi
 
 
 job_task_processors = {
     'new_command': process_run_cli_command,
     'interactive': process_interactive_commands,
     'processor_from_function': process_task_from_function,
+    'multi_input_function': process_task_from_function_multi,
 }

@@ -109,7 +109,8 @@ and callables down to deeper modules:
 - **Callables/classes** live under `config['iface']` so endpoints can reach the
   job subsystem, the webserver primitives, and the textconv/postprocessor
   surface without importing from the top level: `cli_command_initiate`,
-  `cli_initiate_from_function`, `cli_command_get_job`,
+  `cli_initiate_from_function`, `cli_initiate_from_multiinput_function`,
+  `cli_command_get_job`,
   `cli_command_get_job_stdout_reader`, `cli_command_terminate_job`,
   `get_jobs_perf_stats`, `get_webserve_log_records`,
   `WebResponse`/`HTTP403`/`HTTP404`, `textconv_from_data`,
@@ -136,7 +137,7 @@ The canonical reference is `docs/streaming-jobs.md`. In short:
 - A **job** has an id, a status (`fresh → running → done/error`), and optionally
   a streamed stdout reader. The frontend never waits synchronously; it polls a
   promise.
-- Three job kinds, identical from the frontend's point of view:
+- Four job kinds, identical from the frontend's point of view:
   1. **sync** — `subprocess.run(capture_output=True)`
      (`job_task_processors/handle_run_cli_command.py`). No status updates until
      done; stdout captured whole.
@@ -146,6 +147,10 @@ The canonical reference is `docs/streaming-jobs.md`. In short:
   3. **pure-Python function** — `fn(stdin, stdout, stderr, *args)`
      (`job_task_processors/handle_task_from_function.py`), used by
      `output_postprocessors` (`tar`, `textconv`).
+  4. **multi-input pure-Python function** — `fn(stdin_streams, stdout, stderr, *args)`
+     (`job_task_processors/handle_task_from_function_multi.py`), where
+     `stdin_streams` is a list of upstream stdout streams; registered in the
+     shared `output_postprocessors` registry (the minimal `diff` participant).
 - **Golden rule: consume before await.** Start draining the next participant
   *before* awaiting the current one's completion, else the producer fills its OS
   pipe buffer and deadlocks. Await all promises together at the end.

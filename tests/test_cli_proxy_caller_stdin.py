@@ -18,7 +18,6 @@ from src.cli_proxy_caller.common_context import context
 from src.cli_proxy_caller.common_defs import Job
 from src.cli_proxy_caller import (
     initiate_command,
-    initiate_worker_loop,
     get_job_stdout_reader,
     send_input,
     terminate_job,
@@ -39,10 +38,9 @@ def _config():
 
 
 @pytest.fixture(scope="session", autouse=True)
-def _register_conventions_and_start_worker():
+def _register_conventions():
     register_read_convention("newline", read_newline)
     register_read_convention("gitcatfile", read_git_cat_file_batch)
-    initiate_worker_loop(None)
     yield
 
 

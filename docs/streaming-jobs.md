@@ -86,9 +86,9 @@ exposes `executeGitCommand` / `executeGitAsyncCommand` / `executeGitBinaryComman
   (`executeGitCommand` / `executeGitAsyncCommand` / `executeGitBinaryCommand` /
   `attachToRunningCommand`) on top of `cliCommand`.
 
-## The three job kinds
+## The four job kinds
 
-All three look identical to the frontend (a job object with a promise). They
+All four look identical to the frontend (a job object with a promise). They
 differ only in *what executes* on the backend:
 
 1. **sync** — `subprocess.run(capture_output=True)`.
@@ -106,6 +106,14 @@ differ only in *what executes* on the backend:
    Used by the `output_postprocessors` (`tar`, `textconv`); each such
    postprocessor is a pipe participant implemented entirely in Python.
 
+4. **multi-input pure-Python function** — no subprocess. The function is called
+   as `fn(stdin_streams, stdout, stderr, *args)` where `stdin_streams` is a
+   non-empty list/tuple of readable file objects (each an upstream producer's
+   stdout). `src/cli_proxy_caller/job_task_processors/handle_task_from_function_multi.py`.
+   Registered in the shared `output_postprocessors` registry (currently the
+   minimal `diff` participant); this is the contract a backend diff needs — two
+   sources converging into one participant.
+
 ## HTTP surface (pipe plumbing)
 
 `src/frontend/endpoints_git_command_path.py`:
@@ -113,6 +121,7 @@ differ only in *what executes* on the backend:
 | Method | Path | Meaning |
 | --- | --- | --- |
 | `POST` | `/command` | start a job (producer); returns 202 + job dict incl. `download_url` |
+| `POST` | `/command/join` | attach one multi-input participant to N producers' stdout (`handle_join`); returns a **new** job id |
 | `GET` | `/command/{id}` | poll job status (`handle_job_status`) |
 | `GET` | `/command/{id}/stdout/{filename}` | stream this job's stdout out (`handle_send_binary_data`) — **drains** the job |
 | `PUT` | `/command/{id}/stdout/...` | attach the next participant to this job's stdout (`handle_pipe_binary_data`) — returns a **new** job id |
@@ -159,6 +168,12 @@ Register a new participant in `src/output_postprocessors/__init__.py` via
 implementing `fn(stdin, stdout, stderr, *args)` where all three streams are
 file objects. `textconv` and `tar` are the existing examples.
 
+A participant that consumes several producers is registered the same way
+(`register_output_postprocessor(name, fn)`) but wired via
+`initiate_from_multiinput_function`, implementing
+`fn(stdin_streams, stdout, stderr, *args)` where `stdin_streams` is a list of
+file objects. The minimal `diff` postprocessor is the first example.
+
 ## Where this pattern appears
 
 - `src/frontend/app_js/src/common_defs/cli.js` — the job object + its promises.
@@ -170,7 +185,8 @@ file objects. `textconv` and `tar` are the existing examples.
   `src/frontend/app_js/src/app/page_files_within_revision_list/*` — same
   consume-before-await pattern (`tar` extraction is another participant).
 - Backend: `src/cli_proxy_caller/*` (job model + workers), the stdout
-  GET/PUT handlers in `src/frontend/endpoints_git_command_path.py`, and
+  GET/PUT handlers (and the `POST /command/join` multi-input handler) in
+  `src/frontend/endpoints_git_command_path.py`, and
   `src/output_postprocessors/*` (pure-Python pipe participants).
 
 

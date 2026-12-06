@@ -465,10 +465,13 @@ requirements are met.
   **jobs** (`src/cli_proxy_caller`), each with an id, a status, and a promise the
   frontend polls. A multi-step task is a **pipe** of jobs
   (`producer | consumer | …`), each running concurrently.
-- Three job kinds, all looking identical to the frontend: sync
-  (`subprocess.run`), interactive (`subprocess.Popen`), and pure-Python fn
+- Four job kinds, all looking identical to the frontend: sync
+  (`subprocess.run`), interactive (`subprocess.Popen`), pure-Python fn
   (`fn(stdin, stdout, stderr, *args)`, used by `output_postprocessors` such as
-  `tar`/`textconv`).
+  `tar`/`textconv`), and multi-input pure-Python fn
+  (`fn(stdin_streams, stdout, stderr, *args)` where `stdin_streams` is a list of
+  upstream stdout streams, registered in the shared `output_postprocessors`
+  registry such as the minimal `diff` participant).
 - Golden rule: **consume before await** — start draining the next participant's
   output *before* awaiting the current one's completion, else the producer fills
   its OS pipe buffer and deadlocks. The frontend expresses this by awaiting
@@ -613,6 +616,29 @@ requirements are met.
 ## History
 
 Decisions and events with ongoing relevance, newest first.
+
+- (2026-12-07) **New pipe processor type: multi-input pure-Python function
+  (backend-diff infrastructure).** The job/pipe model gains a fourth job kind —
+  `multi_input_function` — whose contract is
+  `fn(stdin_streams, stdout, stderr, *args)` where `stdin_streams` is a
+  non-empty list of upstream producers' stdout streams (multiple "stdins").
+  Implemented as: `initiate_from_multiinput_function` in
+  `cli_proxy_caller/exposed.py` (action `job:multi_input_function:new_command`),
+  the new handler `handle_task_from_function_multi.py` (a sibling of the
+  single-input handler, leaving tar/textconv untouched), the shared
+  `output_postprocessors` registry, and a `POST /command/join`
+  endpoint (`handle_join` in `endpoints_git_command_path.py`) that grabs N
+  producers' `stdout_reader`s and attaches one participant. The only participant
+  so far is a **minimal** `diff` postprocessor
+  (`src/output_postprocessors/diff/`, `difflib.unified_diff`, asserts exactly
+  two inputs) used to test the approach; the real backend diff
+  (engine/tokenized output/tie-breakers/memory policy) is a separate task.
+  Covered by `tests/test_cli_proxy_caller_multi_input.py`. Decision: a **new
+  type**, not an extension of `processor_from_function`, so tar/textconv keep
+  their exact single-stream contract; arity (length-2) is validated by the
+  processor, not the handler. Also updated `docs/diffing.md`'s backend-diff
+  "cons" (the "no two-input shape" blocker is now resolved at the infra level)
+  and the canonical job-kind docs.
 
 - (2026-12-07) **New `docs/diffing.md` — canonical reference for the diff
   feature.** Documents the two-pass comparison model (coarse line-level pass,

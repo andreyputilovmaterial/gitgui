@@ -141,10 +141,15 @@ collapsing, same piece roles / line statuses, and the content-hash tiebreaker).
 
 - **Unnecessary**: the diff already works; a backend re-implementation is added
   complexity with no user-visible win yet.
-- **No clear shape for two inputs**: backend jobs are arranged as a **pipe** — a
-  linear, single-input sequence (`producer | consumer | …`) that guarantees
-  "streamed" processing. A diff is inherently **two-input** (left and right);
-  the current model has no clean way to feed two inputs into one job.
+- **No clear shape for two inputs** (now resolved at the infrastructure level):
+  backend jobs were arranged as a **pipe** — a linear, single-input sequence
+  (`producer | consumer | …`) that guarantees "streamed" processing, while a
+  diff is inherently **two-input** (left and right). A new **multi-input
+  pure-Python function** job kind now provides the shape
+  (`fn(stdin_streams, stdout, stderr, *args)`, the shared
+  `output_postprocessors` registry, and `POST /command/join`); a minimal
+  `diff` participant exercises it. The *real* backend diff (engine, tokenized
+  output, memory policy) is still a separate task.
 - **Harder to tweak**: the same later point of materialization that makes it
   efficient also makes it harder to re-run or re-do a step (e.g. re-converting
   with a different textconv processor). Not impossible, but harder.

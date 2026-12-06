@@ -150,6 +150,60 @@ def initiate_from_function(fn: Callable, args, inp, config, options: dict | None
     return job.as_dict()
 
 
+def initiate_from_multiinput_function(fn: Callable, args, inps, config, options: dict | None = None, is_binary: bool = False):
+    """
+        A helper function to be called for multi-input pipe participants
+        (participants that consume more than one producer's stdout, e.g. a diff
+        of two sources).
+
+        Receives:
+          - fn: a function to execute, instead of cli "command"
+          - args: additional args, whatever is usually passed to the processor
+          - inps: a non-empty list of file objects, each the stdout reader of an
+            upstream producer; plays the role of *multiple* stdins
+          - config: global config object
+          - options - options object, to provide a comfortable way to set other
+            parameters
+
+        Returns: job dict that contains new job id
+
+        Pipe note: the function is called as `fn(inps, stdout, stderr, *args)`
+        where `inps` is the list of producer stdout streams; it must read them
+        and write its own stdout/stderr. See docs/streaming-jobs.md.
+    """
+
+    if not options:
+        options = {}
+
+    if not isinstance(inps, (list, tuple)) or not inps:
+        raise Exception(f'cli_initiate_from_multiinput_function: inps must be a non-empty list of file objects, got {type(inps).__name__}')
+
+    job_id = str(uuid.uuid4())
+
+    job = Job(
+        job_id    = job_id,
+        status    = 'fresh',
+        options   = options,  # example: { stdout_chunk_size: 8, stderr_chunk_size: 4, }
+    )
+    job.last_activity_at = job.created_at
+
+    context.jobs[job_id] = job
+
+    context.job_message_queue.put(
+        JobMessage(
+            job_id = job_id,
+            task = JobTask(
+                action = "job:multi_input_function:new_command",
+                command = (fn, args, inps,),
+                is_binary = is_binary,
+            )
+        )
+    )
+
+    context.job_message_queue.put(JobMessage(job_id=None, task=JobTask(action="gc", )))
+    return job.as_dict()
+
+
 def send_input(job_id, inp, config):
     """
         Send one line of input to a long-lived interactive ("batch") process, and

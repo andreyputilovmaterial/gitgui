@@ -21,6 +21,7 @@ from .cli_proxy_caller import (
     initiate_gc_loop as cli_initiate_gc_loop,
     initiate_command as cli_command_initiate,
     initiate_from_function as cli_initiate_from_function,
+    initiate_from_multiinput_function as cli_initiate_from_multiinput_function,
     get_job as cli_command_get_job,
     get_job_stdout_reader as cli_command_get_job_stdout_reader,
     terminate_job as cli_command_terminate_job,
@@ -39,6 +40,7 @@ from .textconv import (
 from .output_postprocessors import register_output_postprocessor, output_postprocessors #, get_output_postprocessor
 from .output_postprocessors.tar import tar_output_processor
 from .output_postprocessors.textconv import make_textconv_output_processor
+from .output_postprocessors.diff import diff_output_processor
 from .GENERATED.VERSION import _VERSION as script_version
 from .GENERATED.HELP import _HELP_MSG as help_md
 # The licenses registry is bundled as a *structured* Python object at build
@@ -177,6 +179,7 @@ def main(*argcs,**kwargs):
         'iface': {
             'cli_command_initiate': cli_command_initiate,
             'cli_initiate_from_function': cli_initiate_from_function,
+            'cli_initiate_from_multiinput_function': cli_initiate_from_multiinput_function,
             'cli_command_get_job': cli_command_get_job,
             'cli_command_get_job_stdout_reader': cli_command_get_job_stdout_reader,
             'cli_command_terminate_job': cli_command_terminate_job,
@@ -198,6 +201,7 @@ def main(*argcs,**kwargs):
 
     register_output_postprocessor('tar',tar_output_processor)
     register_output_postprocessor('textconv',make_textconv_output_processor(config))
+    register_output_postprocessor('diff',diff_output_processor)
     register_read_convention('newline',read_newline)
     register_read_convention('gitcatfile',read_git_cat_file_batch)
 

@@ -617,6 +617,8 @@ requirements are met.
 
 Decisions and events with ongoing relevance, newest first.
 
+- (2026-12-07) **Bulk-restore success message: destination path is now a clickable copy link.** `component_records.js` no longer builds the success message as one string; it stores `bulkRestoreSuccessDest` + `bulkRestoreSuccessFileCount` and renders the path as an `<a>` wearing `mdm-link-unstyled` (plain-text look, hover-only underline) plus a `bulk-restore-dest-link` class, with `title="Copy to clipboard"`. Clicking it writes the path via `navigator.clipboard.writeText` and shows a small absolutely-positioned `bulk-restore-copy-popup` ("Copied to clipboard") that fades out after ~1.8s. Styles live in `style_bulk_restore_form.css` (component-scoped, so no `common.css` changelog entry).
+
 - (2026-12-07) **Diff settings moved into `config['settings']['diff']`.**
   The four diff constants (`memorysave_lines_limit` = 1000,
   `memorysave_chars_per_line_limit` = 100, `context_include_beforeafter` = 10,

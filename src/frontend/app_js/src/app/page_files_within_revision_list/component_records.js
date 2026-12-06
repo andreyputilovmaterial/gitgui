@@ -46,7 +46,9 @@ const Records = {
       </button>
     </div>
   </div>
-  <div class="bulk-restore-success-message">{{ bulkRestoreSuccessMessage }}</div>
+  <div class="bulk-restore-success-message" v-if="bulkRestoreSuccessDest">
+    Operation indicated success. Please check your {{ bulkRestoreSuccessFileCount }} files in "<span class="bulk-restore-dest-link-wrap"><a href="#!" class="mdm-link-unstyled bulk-restore-dest-link" title="Copy to clipboard" @click.prevent="copyPathToClipboard">{{ bulkRestoreSuccessDest }}</a><span class="bulk-restore-copy-popup" :class="{ 'bulk-restore-copy-popup-visible': copyPopupVisible }" role="status">Copied to clipboard</span></span>"
+  </div>
   <component-filter-records-form
     :columns="{
       'filepath':'File path',
@@ -83,9 +85,12 @@ const Records = {
       rows: Object.fromEntries(props.files.map(({filepath})=>([filepath,{checked:false}]))),
     });
     const bulkRestoreValidationMessage = ref('');
-    const bulkRestoreSuccessMessage = ref('');
+    const bulkRestoreSuccessDest = ref('');
+    const bulkRestoreSuccessFileCount = ref(0);
+    const copyPopupVisible = ref(false);
     const error = ref('');
     const inBulkRestoreMode = ref(false);
+    let copyPopupTimer = null;
 
     const handleBulkRestore = async () => {
       try {
@@ -169,7 +174,8 @@ const Records = {
         //         proc.stdout.close()
         //     if proc.stderr:
         //         proc.stderr.close()
-        bulkRestoreSuccessMessage.value = `Operation indicated success. Please check your ${selectedFiles.length} files in "${dest}"`
+        bulkRestoreSuccessDest.value = dest;
+        bulkRestoreSuccessFileCount.value = selectedFiles.length;
         bulkRestoreValidationMessage.value = '';
       } catch(e) {
         if(e instanceof Error)
@@ -180,11 +186,32 @@ const Records = {
       }
     };
 
+    const copyPathToClipboard = async () => {
+      try {
+        if( !navigator.clipboard ) {
+          throw new Error('Clipboard API is not available in this context.');
+        }
+        await navigator.clipboard.writeText(bulkRestoreSuccessDest.value);
+        copyPopupVisible.value = true;
+        if( copyPopupTimer ) {
+          clearTimeout(copyPopupTimer);
+        }
+        copyPopupTimer = setTimeout(() => {
+          copyPopupVisible.value = false;
+        }, 1800);
+      } catch(e) {
+        props.repoActions.logError(e);
+      }
+    };
+
     return {
       isBusy,
       error,
       bulkRestoreValidationMessage,
-      bulkRestoreSuccessMessage,
+      bulkRestoreSuccessDest,
+      bulkRestoreSuccessFileCount,
+      copyPopupVisible,
+      copyPathToClipboard,
       handleBulkRestore,
       formFields,
       inBulkRestoreMode,

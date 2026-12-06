@@ -173,3 +173,27 @@ margin: 0;
 .git-repo-modal-form-bulk-restore-choose-path .bulk-restore-option-text {
   line-height: 1.3;
 }
+
+.mdm-git-gui-historyfileslistview .bulk-restore-dest-link-wrap {
+  position: relative;
+  display: inline-block;
+}
+.mdm-git-gui-historyfileslistview .bulk-restore-copy-popup {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 4px);
+  padding: 2px 8px;
+  background: #333;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.3;
+  border-radius: 4px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+  z-index: 1;
+}
+.mdm-git-gui-historyfileslistview .bulk-restore-copy-popup.bulk-restore-copy-popup-visible {
+  opacity: 1;
+}

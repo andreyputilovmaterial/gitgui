@@ -78,6 +78,23 @@
   grid-column: 2;
 }
 
+.mdm-git-gui-pack-files.pack-file-records .mdm-git-gui-pack-object-record .object-type-explanation {
+  display: none;
+  color: #888;
+}
+
+@container (min-width: 700px) {
+  .mdm-git-gui-pack-files.pack-file-records .mdm-git-gui-pack-object-record .object-type-explanation {
+    display: inline;
+  }
+}
+
+@media print {
+  .mdm-git-gui-pack-files.pack-file-records .mdm-git-gui-pack-object-record .object-type-explanation {
+    display: none;
+  }
+}
+
 .mdm-git-gui-pack-files.pack-file-records .mdm-git-gui-pack-object-record .filesizes {
   grid-column: 1/-1;
 }

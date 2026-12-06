@@ -614,6 +614,19 @@ requirements are met.
 
 Decisions and events with ongoing relevance, newest first.
 
+- (2026-12-06) **Disk-usage page: object-type explanation text added.** Each
+  pack-object record now shows a muted `#888` explanation next to its object
+  type on wide containers (`@container (min-width: 700px)`): blob → "contents
+  of some file, from historic version or current", commit → "commit details,
+  reference to root tree, parent, author, etc...", tree → "files metadata,
+  directory structure", tag → "annotated reference to a commit/tree/blob/
+  another tag". Hidden on narrow containers and in print (normal visible text,
+  not `sr-only`). Gotcha found while verifying: `initParseHistory` matches
+  `git ls-tree` gitlink entries (`160000 commit <submodule-sha>`) as `blobHash`,
+  so submodule references become rows with **no `objectType`/size fields** (they
+  are submodule commit pointers, not pack objects) — ~57 such rows in this repo,
+  sorted first (`order: 0`). Pre-existing, unrelated to this change.
+
 - (2026-12-06) **textconv: prefer UTF-8 over ANSI in the markitdown processor.**
   MarkItDown's plain-text converter delegates to `charset_normalizer`, which can
   misdetect a valid UTF-8 file as an ANSI code page (cp1250/cp1252) and render

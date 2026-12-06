@@ -46,6 +46,13 @@ function calcWarningColor(level) {
 }
 
 
+const OBJECT_TYPE_EXPLANATIONS = {
+  blob: 'contents of some file, from historic version or current',
+  commit: 'commit details, reference to root tree, parent, author, etc...',
+  tree: 'files metadata, directory structure',
+  tag: 'annotated reference to a commit/tree/blob/another tag',
+};
+
 const PackRecord = {
   props: [
     'hash',
@@ -74,7 +81,7 @@ const PackRecord = {
   </span>
   <span class="blob-record-element object-type" title="Pack object type">
     <span class="label">Pack object type: </span>
-    {{ objectType }}
+    {{ objectType }}<span class="object-type-explanation">{{ objectTypeExplanation }}</span>
   </span>
   <span class="blob-record-element blob-hash" title="Blob Hash">
     <span class="label">Blob hash: </span>
@@ -150,9 +157,15 @@ const PackRecord = {
     const objectSizeWarningLevel = computed(()=>calcWarningLevel(props.sizeCompressed,props.statistics));
     const objectSizeWarningColor = computed(()=>calcWarningColor(objectSizeWarningLevel.value));
 
+    const objectTypeExplanation = computed(() => {
+      const explanation = OBJECT_TYPE_EXPLANATIONS[props.objectType];
+      return explanation ? ` \u2014 ${explanation}` : '';
+    });
+
     return {
       objectSizeWarningColor,
       objectSizeWarningLevel,
+      objectTypeExplanation,
       recordsFilterClasses,
     };
 

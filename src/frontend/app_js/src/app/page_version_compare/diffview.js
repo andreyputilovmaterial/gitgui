@@ -511,11 +511,18 @@ const View = {
     };
 
     onMounted(async () => {
-      await Promise.all([
-        fetchDataLeft(),
-        fetchDataRight(),
-        (async () => { /* console.log(`[DEBUG-diffview-component]: mounted: `,props); */ return true; })(),
-      ]).then(prepareDiffs)
+      try {
+        await Promise.all([
+          fetchDataLeft(),
+          fetchDataRight(),
+          (async () => { /* console.log(`[DEBUG-diffview-component]: mounted: `,props); */ return true; })(),
+        ]).then(prepareDiffs);
+      } catch(e) {
+        // fetchDataLeft/fetchDataRight/prepareDiffs already set `error` and reported
+        // the failure; just record it here so the rejection is handled and the
+        // inline status resolves to an error instead of an unhandled rejection.
+        error.value = e;
+      }
     });
 
     watch(memorysave,()=>{

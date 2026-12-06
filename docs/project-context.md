@@ -611,6 +611,21 @@ requirements are met.
 
 Decisions and events with ongoing relevance, newest first.
 
+- (2026-12-06) **Fixed job `promiseDownloadLinkReady` never rejecting on failure.**
+  The compare-diff pipe (`git cat-file | textconv`) hung forever with
+  "Querying data, please wait..." when the initial `POST /command` failed (e.g. a
+  Vite-dev-proxy 502), because `jobData.promiseDownloadLinkReady` was only ever
+  *resolved* (in `pollStatusUpdate` on a `download_url`), never rejected.
+  `catFileTextconvRawtext` awaits that promise first, so it never settled and the
+  error never reached the inline diff. Fix in `common_defs/cli.js`: reject
+  `promiseDownloadLinkReady` both in `pollStatusUpdate`'s catch and in the
+  `sendCommandPromise` rejection handler. Also fixed a latent bug in
+  `git_cat_file/index.js`: the `!pipeRequest.ok` branch referenced an undefined
+  `error`, throwing a misleading `ReferenceError` instead of the real HTTP error;
+  it now builds/logs/throws the actual `makeFetchResponseErrorMessage` text. And
+  `page_version_compare/diffview.js` `onMounted` now catches the final rejection
+  (inner fetch/prepare already set `error`), avoiding an unhandled rejection.
+
 - (2026-12-06) **File viewer: "Download" button in the modal.** The file viewer
   modal (`window_fileviewer`) now shows a "Download" button next to "Close".
   Each caller (`page_files_local_list/component_record.js`,

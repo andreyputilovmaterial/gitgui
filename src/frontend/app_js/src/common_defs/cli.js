@@ -176,6 +176,7 @@ function cliCommand(command,{is_binary=false,is_interactive=false,attachExisting
         throw new Error(error);
       }
     } catch(e) {
+      context.promiseDownloadLinkReadyReject(e);
       return context.promiseReject(e);
     }
   }
@@ -357,7 +358,10 @@ function cliCommand(command,{is_binary=false,is_interactive=false,attachExisting
         };
 
       },
-      err => reject(err)
+      err => {
+        context.promiseDownloadLinkReadyReject(err);
+        reject(err);
+      }
     );
     context.status = 'initiated';
   });

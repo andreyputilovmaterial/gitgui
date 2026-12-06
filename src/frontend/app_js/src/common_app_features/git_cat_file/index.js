@@ -109,9 +109,9 @@ const useCatFile = (getAppSetupExports) => {
             },
         );
         if( !pipeRequest.ok ) {
-            error.value = `textconv: process failed`;
-            repoActions.logError('textconv failed');
-            throw new Error(await makeFetchResponseErrorMessage(pipeRequest));
+            const msg = `textconv: failed to attach processor: ${await makeFetchResponseErrorMessage(pipeRequest)}`;
+            repoActions.logError(msg);
+            throw new Error(msg);
         }
         const pipeJobRequestPlaced = await pipeRequest.json();
         const pipeJobId = pipeJobRequestPlaced.job_id;

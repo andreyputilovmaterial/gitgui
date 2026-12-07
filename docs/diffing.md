@@ -112,7 +112,8 @@ interface while it computes.
   `cat-file | textconv` pipe); only the *comparison* is client-side.
 - A memory guard (`settings.diff.memorysave_lines_limit = 1000`,
   `settings.diff.memorysave_chars_per_line_limit = 100`) defers very large inputs
-  behind a click ("Click to calc diff") instead of computing them immediately.
+  on the automatic load; an explicit user "Replay" bypasses the guard and computes
+  the diff immediately (the same button that otherwise re-runs the fetch/diff).
 
 ### Possible enhancements
 

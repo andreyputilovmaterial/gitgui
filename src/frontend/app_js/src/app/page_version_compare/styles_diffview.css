@@ -6,17 +6,6 @@
 }
 
 
-.mdm-git-gui-diffview .memorysave-form .gitgui-button-show {
-  border: none;
-  color: var(--mdm-color-link);
-  text-decoration: none;
-  transition: all 600me ease;
-}
-.mdm-git-gui-diffview .memorysave-form .gitgui-button-show:hover {
-  color: var(--mdm-color-link-hover);
-  text-decoration: underline;
-}
-
 .mdm-git-gui-diffview .two-sided-view {
   display: flex;
   flex-direction: row;

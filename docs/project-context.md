@@ -683,6 +683,17 @@ requirements are met.
 
 Decisions and events with ongoing relevance, newest first.
 
+- (2026-12-07) **Replay is now also the force-compute button.** The separate
+  "Click to calc diff (N lines)" button in `diffview.js` is gone. The memory-save
+  gate still applies to the *automatic* load on mount (`run(false)`), but an
+  explicit user Replay (`reloadKey` change → `run(true)`) bypasses the gate and
+  computes the diff immediately. When the automatic load is gated, `diffview.js`
+  renders a plain note (`Diff not computed (N lines). Click Replay above to show
+  it.`) instead of its own button; the single Replay button in
+  `component-textconv-processor-select` is the action in both the normal and the
+  gated scenarios. Removed the now-dead `.memorysave-form .gitgui-button-show`
+  CSS.
+
 - (2026-12-07) **Textconv dropdown now shows the real processor and hides `auto`**
   once the fetched headers identify one. `select_textconv_processor` no longer
   always renders an `auto` option: it renders `auto` only while `modelValue` is

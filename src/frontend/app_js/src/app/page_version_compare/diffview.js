@@ -288,11 +288,7 @@ const View = {
   <div class="error">{{ error }}</div>
   <template v-if="(!hasValue(statisticsLeft.textFileSize) || !hasValue(statisticsRight.textFileSize)) && !error">Querying data, please wait...</template>
   <template v-else-if="memorysave">
-    <form  @submit.prevent="memorysave=false" class="mdmreport-controls memorysave-form">
-      <fieldset class="mdmreport-controls">
-        <div v-if=" ! ( !!error && ( !isFinite(statisticsLeft.textLineCount) || !isFinite(statisticsRight.textLineCount) ) )"><button type="submit" class="gitgui-button-show">Click to calc diff ({{ Math.max(statisticsLeft.textLineCount,statisticsRight.textLineCount) }} lines)</button></div>
-      </fieldset>
-    </form>
+    <div v-if="!error" class="note">Diff not computed ({{ Math.max(statisticsLeft.textLineCount,statisticsRight.textLineCount) }} lines). Click Replay above to show it.</div>
   </template>
   <template v-else>
     <div v-if="!lines" class="note">Calculating diff...</div>
@@ -338,8 +334,9 @@ const View = {
       ...(props.repoStatus?.config?.settings?.diff || {}),
     }));
     // The "memory save" gate: a one-shot promise that resolves when the diff is
-    // allowed to be computed (a small file, or the user clicked "Click to calc
-    // diff"). Re-created on every run so a replay starts in the memory-save state.
+    // allowed to be computed — either the input is small, or the run was an
+    // explicit user Replay (force), which bypasses the size limit. Re-created on
+    // every run so an automatic load starts in the memory-save state.
     let memorySaveOffResolve = () => {};
     let memorySaveOff = Promise.resolve(true);
     function resetMemorySaveGate() {
@@ -440,7 +437,7 @@ const View = {
 
     const normalizeLfCr = txt => txt.replace(/\r\n|\r|\n/g, '\n');
 
-    const prepareDiffs = async ([left,right]) => {
+    const prepareDiffs = async ([left,right], force) => {
       try {
         const s = diffSettings.value;
         const leftNomralizedLfCr = normalizeLfCr(left);
@@ -454,7 +451,8 @@ const View = {
         const forceDifference = contentHashesDiffer(leftHash, rightHash) && (leftNomralizedLfCr === rightNomralizedLfCr);
         const leftLinesOrLinePartsCount = leftLines.reduce( (count, line) => count + Math.ceil((line.length+1) / s.memorysave_chars_per_line_limit), 0 );
         const rightLinesOrLinePartsCount = rightLines.reduce( (count, line) => count + Math.ceil((line.length+1) / s.memorysave_chars_per_line_limit), 0 );
-        if( (leftLinesOrLinePartsCount>s.memorysave_lines_limit) || (rightLinesOrLinePartsCount>s.memorysave_lines_limit) ) {
+        const overLimit = (leftLinesOrLinePartsCount>s.memorysave_lines_limit) || (rightLinesOrLinePartsCount>s.memorysave_lines_limit);
+        if( overLimit && !force ) {
           memorysave.value = true;
         } else {
           memorysave.value = false;
@@ -569,7 +567,7 @@ const View = {
       }
     };
 
-    async function run() {
+    async function run(force = false) {
       error.value = '';
       linesRef.value = undefined;
       statisticsLeft.value = {};
@@ -580,7 +578,7 @@ const View = {
           fetchDataLeft(),
           fetchDataRight(),
           (async () => { return true; })(),
-        ]).then(prepareDiffs);
+        ]).then((results) => prepareDiffs(results, force));
       } catch(e) {
         // fetchDataLeft/fetchDataRight/prepareDiffs already set `error` and reported
         // the failure; just record it here so the rejection is handled and the
@@ -589,8 +587,8 @@ const View = {
       }
     }
 
-    onMounted(run);
-    watch(() => props.reloadKey, run);
+    onMounted(() => run(false));
+    watch(() => props.reloadKey, () => run(true));
 
     watch(memorysave,()=>{
       if(!memorysave.value)

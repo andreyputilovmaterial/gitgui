@@ -20,7 +20,7 @@
 | `docs/diffing.md` | Canonical reference for the file-diff feature (two-pass model, context collapsing, run-location options). |
 | `docs/maintenance-log.md` | Cross-project structural notes shared with sibling projects. |
 | `docs/roadmap.md` | Plans / reminders / things to consider. |
-| `src/frontend/template/templates/common.css.changelog.md` | Changelog for the global CSS skin. |
+| `src/frontend/endpoints_html_paths/template/templates/common.css.changelog.md` | Changelog for the global CSS skin. |
 | `src/cli_proxy_caller/README.md` | What's specific to the job subsystem (modules, memory monitoring). |
 
 ## The app at a glance
@@ -407,7 +407,7 @@ they conflict.
 ## Why no Jinja2
 
 HTML pages are rendered by a small self-rolled layer
-(`src/frontend/template/make_html.py` + `html_begin.html`/`html_end.html` with
+(`src/frontend/endpoints_html_paths/template/make_html.py` + `html_begin.html`/`html_end.html` with
 `{{INS_*}}` placeholders filled via `.replace()`). It implements basic templating
 and is enough for the ~5 pages / ~330 lines we render, so we don't add a
 templater (e.g. Jinja2):

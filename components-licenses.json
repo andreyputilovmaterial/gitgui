@@ -282,11 +282,11 @@
       "repository": null,
       "license": "MIT License",
       "license_spdx": "MIT",
-      "license_local": "src/frontend/template/templates/normalize.LICENSE",
+      "license_local": "src/frontend/endpoints_html_paths/template/templates/normalize.LICENSE",
       "license_local_kind": "full-text",
       "license_remote": "https://github.com/necolas/normalize.css/blob/master/LICENSE.md",
       "license_url": "/component-licenses/normalize-css/LICENSE",
-      "note": "Minified into src/frontend/template/templates/normalize.css. Full MIT license text vendored at src/frontend/template/templates/normalize.LICENSE."
+      "note": "Minified into src/frontend/endpoints_html_paths/template/templates/normalize.css. Full MIT license text vendored at src/frontend/endpoints_html_paths/template/templates/normalize.LICENSE."
     },
     {
       "id": "pinliner",

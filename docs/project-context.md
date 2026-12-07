@@ -66,7 +66,7 @@ requirements are met.
 
 - Only the **Python backend** runs (`python -m src.launcher --program gitgui
   --working-tree <path> --git-directory-location <path>`); no Node.
-- The backend renders the page (`endpoints_html_paths.py render_page_home`); its
+- The backend renders the page (`endpoints_html_paths/page_home.py render_page_home`); its
   `<head>` maps `vue` and `vue-router` to `/assets/vendorlibs/...` via an
   **importmap** and then loads `/assets/app.js` as an ES module.
 - `build.sh` produces these assets **without Node**: `py_js_bundler`
@@ -111,7 +111,7 @@ requirements are met.
   testing, code style & errors, JS, CSS, commit messages, GitHub issues in
   commits, dates & time, optional dependencies, the `common.css` changelog rule,
   and this project-context rule.
-- Global CSS `src/frontend/template/templates/common.css` is a shared "skin";
+- Global CSS `src/frontend/endpoints_html_paths/template/templates/common.css` is a shared "skin";
   every change must be logged in the adjacent `common.css.changelog.md`.
 - `docs/maintenance-log.md` holds cross-project structural notes (import style,
   bundling/call conventions) shared with sibling projects of the same shape;
@@ -172,7 +172,7 @@ requirements are met.
   parse it at runtime" approach). `main_gitgui_program.py` imports
   `_SOFTWARE_LICENSES` directly as `software_licenses` (a structured `dict`) and
   exposes it on the config object under `software_licenses`.
-- The registry is rendered to HTML by `src/frontend/endpoints_html_paths.py`:
+- The registry is rendered to HTML by `src/frontend/endpoints_html_paths/page_component_licenses.py`:
   `render_component_licenses_html()` builds a compact technical listing (h2
   "Components", h3 per entry, a `<dl>` of `gitgui-lic-*` field rows) from
   `config['software_licenses']`. The `unbundled_dependencies` array is not
@@ -308,7 +308,7 @@ requirements are met.
   `build_resource_vue_router()` → `vendorlibs/vue-router.js` → `build.sh` →
   `ASSETS.py` `vendorlibs_vue_router_js` → served at
   `/assets/vendorlibs/vue-router.js`.
-- Importmap in `endpoints_html_paths.py render_page_home` maps
+- Importmap in `endpoints_html_paths/page_home.py render_page_home` maps
   `"vue-router": "./assets/vendorlibs/vue-router.js"`.
 - **v5 everywhere:** `app_js/package.json` declares `"vue-router": "^5.4.0"` and
   the committed artifact `vue-router.browser.js` is re-vendored to **v5.4.0**.
@@ -557,7 +557,7 @@ requirements are met.
   "one obvious way to do it", justified in the rules by reading `mdmreport-`
   as brand `mdm` + feature `report`.
 - `build_templates.py` (build-time tool, repo root) and
-  `src/frontend/template/make_html.py` (bundled) are plain imports — neither is
+  `src/frontend/endpoints_html_paths/template/make_html.py` (bundled) are plain imports — neither is
   an entry-point module. `build_templates.py` uses absolute `src.*` imports (it
   always runs as a script), and `make_html.py` uses relative imports, keeping
   only its `is_in_pinliner()` dev-vs-bundle asset-sourcing choice
@@ -642,6 +642,22 @@ requirements are met.
 
 Decisions and events with ongoing relevance, newest first.
 
+- (2026-12-07) **Reorganized the HTML page renderers into a package.** The single
+  `src/frontend/endpoints_html_paths.py` module is now the
+  `src/frontend/endpoints_html_paths/` package: `common.py` holds the shared
+  block renderers/helpers (`render_block_banner_config_git_directory`,
+  `render_block_header_nav`, `render_block_html_page_navigatation_block`,
+  `check_query_string_flag`, `make_default_assets_list`), each page got its own
+  `page_*.py` (`page_home`, `page_version`, `page_about`, `page_help`,
+  `page_component_licenses`, `page_test`), and the favicon moved from
+  `src/frontend/icon.py` to `src/frontend/endpoints_html_paths/app_icon.py`.
+  The `src/frontend/template/` package (HTML shell + `templates/` assets +
+  `GENERATED/TEMPLATE_COMPILED`) moved inside as
+  `src/frontend/endpoints_html_paths/template/`; build-time paths
+  (`build_templates.py`, `build.sh`, `components-licenses.json` normalize entry,
+  the asset-delivery endpoint import) were updated to match.
+
+
 - (2026-12-07) **License texts now served from the bundle at
   `/component-licenses/<id>/LICENSE`.** Added
   `build_templates.py --program bundle-license-files-into-py` (reads
@@ -656,7 +672,7 @@ Decisions and events with ongoing relevance, newest first.
   (200 text/plain; 404 unknown; 405 non-GET/HEAD).
 
 - (2026-12-07) **New `/about/component-licenses` page; About page now lists
-  licenses.** `src/frontend/endpoints_html_paths.py` gained
+  licenses.** `src/frontend/endpoints_html_paths/page_component_licenses.py` gained
   `render_component_licenses_html()` (renders `config['software_licenses']` as a
   compact technical listing: h2 "Components", h3 per entry, a `<dl>` of
   `gitgui-lic-*` field rows) and

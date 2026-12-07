@@ -5,8 +5,7 @@ import re # to set content-type based on file type
 
 
 from .common_functions import get_matching_endpoint
-from .template.make_html import make_html
-from .template.GENERATED.TEMPLATE_COMPILED.ASSETS import (
+from .endpoints_html_paths.template.GENERATED.TEMPLATE_COMPILED.ASSETS import (
     common_css,
     common_js,
     normalize_css,

@@ -89,27 +89,27 @@ echo "Build templates"
 rm -rf -- src/frontend/GENERATED || true
 mkdir -p src/frontend/GENERATED
 touch src/frontend/GENERATED/__init__.py
-rm -rf -- src/frontend/template/GENERATED || true
-mkdir -p src/frontend/template/GENERATED
-touch src/frontend/template/GENERATED/__init__.py
-rm -rf -- src/frontend/template/GENERATED/TEMPLATE_COMPILED || true
-mkdir -p src/frontend/template/GENERATED/TEMPLATE_COMPILED
-touch src/frontend/template/GENERATED/TEMPLATE_COMPILED/__init__.py
+rm -rf -- src/frontend/endpoints_html_paths/template/GENERATED || true
+mkdir -p src/frontend/endpoints_html_paths/template/GENERATED
+touch src/frontend/endpoints_html_paths/template/GENERATED/__init__.py
+rm -rf -- src/frontend/endpoints_html_paths/template/GENERATED/TEMPLATE_COMPILED || true
+mkdir -p src/frontend/endpoints_html_paths/template/GENERATED/TEMPLATE_COMPILED
+touch src/frontend/endpoints_html_paths/template/GENERATED/TEMPLATE_COMPILED/__init__.py
 
 # at least you need LLM to read this, or a human - simple regex parser will not grab it
 "$pythonexecutable" -c 'print( "CREDENTIALS=\""+"".join( [ (bytes(c ^ f"he{i}me".encode()[i % len(f"he{i}me".encode())] for i, c in enumerate(s))).decode() for i,s in enumerate([b")\x0bV\x1f", b"\r\x1c\x1c=", b"\x1d\x11[", b"\x04\nD", b"(\x08S", b"\x1c\x00@\x04", b"\t\tB\x01", b"\x1d\x16\x1c\x04\n"]) ] )+"\"" )' > .env
 
-"$pythonexecutable" build_templates.py --program build --resource blank --dest src/frontend/template/GENERATED
+"$pythonexecutable" build_templates.py --program build --resource blank --dest src/frontend/endpoints_html_paths/template/GENERATED
 
-"$pythonexecutable" build_templates.py --program build --resource blank --dest src/frontend/template/GENERATED/TEMPLATE_COMPILED
+"$pythonexecutable" build_templates.py --program build --resource blank --dest src/frontend/endpoints_html_paths/template/GENERATED/TEMPLATE_COMPILED
 
-"$pythonexecutable" build_templates.py --program build --resource common_css --dest src/frontend/template/GENERATED/TEMPLATE_COMPILED
+"$pythonexecutable" build_templates.py --program build --resource common_css --dest src/frontend/endpoints_html_paths/template/GENERATED/TEMPLATE_COMPILED
 
 "$pythonexecutable" build_templates.py --program build --resource projectspecific_css --dest src/frontend/GENERATED
 
-"$pythonexecutable" build_templates.py --program build --resource common_js --dest src/frontend/template/GENERATED/TEMPLATE_COMPILED
+"$pythonexecutable" build_templates.py --program build --resource common_js --dest src/frontend/endpoints_html_paths/template/GENERATED/TEMPLATE_COMPILED
 
-"$pythonexecutable" build_templates.py --program build --resource normalize.css --dest src/frontend/template/GENERATED/TEMPLATE_COMPILED
+"$pythonexecutable" build_templates.py --program build --resource normalize.css --dest src/frontend/endpoints_html_paths/template/GENERATED/TEMPLATE_COMPILED
 
 "$pythonexecutable" build_templates.py --program build --resource app_js --dest src/frontend/GENERATED
 
@@ -117,7 +117,7 @@ touch src/frontend/template/GENERATED/TEMPLATE_COMPILED/__init__.py
 
 "$pythonexecutable" build_templates.py --program build --resource vendor-libs --dest src/frontend/GENERATED
 
-"$pythonexecutable" build_templates.py --program build --resource src_template --dest src/frontend/template/GENERATED/TEMPLATE_COMPILED
+"$pythonexecutable" build_templates.py --program build --resource src_template --dest src/frontend/endpoints_html_paths/template/GENERATED/TEMPLATE_COMPILED
 
 rm -rf -- src/GENERATED/HARDCODED.py
 "$pythonexecutable" -c 'from dotenv import load_dotenv;import os;load_dotenv();print(os.getenv("CREDENTIALS", "-"))' | "$pythonexecutable" build_templates.py --program bundle-file-into-py --varname _CREDENTIALS_STR >> src/GENERATED/HARDCODED.py
@@ -136,10 +136,10 @@ cat src/frontend/GENERATED/vendorlibs/fonts/ibm-plex-sans/_ASSETS_BUNDLED_PY.py 
 cat src/frontend/GENERATED/vendorlibs/fonts/ibm-plex-mono/_ASSETS_BUNDLED_PY.py >> src/frontend/GENERATED/ASSETS.py
 cat src/frontend/GENERATED/vendorlibs/fonts/remixicon/_ASSETS_BUNDLED_PY.py >> src/frontend/GENERATED/ASSETS.py
 
-rm -rf -- src/frontend/template/GENERATED/TEMPLATE_COMPILED/ASSETS.py
-cat src/frontend/template/GENERATED/TEMPLATE_COMPILED/common.css | "$pythonexecutable" build_templates.py --program bundle-file-into-py --varname common_css >> src/frontend/template/GENERATED/TEMPLATE_COMPILED/ASSETS.py
-cat src/frontend/template/GENERATED/TEMPLATE_COMPILED/normalize.css | "$pythonexecutable" build_templates.py --program bundle-file-into-py --varname normalize_css >> src/frontend/template/GENERATED/TEMPLATE_COMPILED/ASSETS.py
-cat src/frontend/template/GENERATED/TEMPLATE_COMPILED/common.js | "$pythonexecutable" build_templates.py --program bundle-file-into-py --varname common_js >> src/frontend/template/GENERATED/TEMPLATE_COMPILED/ASSETS.py
+rm -rf -- src/frontend/endpoints_html_paths/template/GENERATED/TEMPLATE_COMPILED/ASSETS.py
+cat src/frontend/endpoints_html_paths/template/GENERATED/TEMPLATE_COMPILED/common.css | "$pythonexecutable" build_templates.py --program bundle-file-into-py --varname common_css >> src/frontend/endpoints_html_paths/template/GENERATED/TEMPLATE_COMPILED/ASSETS.py
+cat src/frontend/endpoints_html_paths/template/GENERATED/TEMPLATE_COMPILED/normalize.css | "$pythonexecutable" build_templates.py --program bundle-file-into-py --varname normalize_css >> src/frontend/endpoints_html_paths/template/GENERATED/TEMPLATE_COMPILED/ASSETS.py
+cat src/frontend/endpoints_html_paths/template/GENERATED/TEMPLATE_COMPILED/common.js | "$pythonexecutable" build_templates.py --program bundle-file-into-py --varname common_js >> src/frontend/endpoints_html_paths/template/GENERATED/TEMPLATE_COMPILED/ASSETS.py
 
 echo "done"
 echo -

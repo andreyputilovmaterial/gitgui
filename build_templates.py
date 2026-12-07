@@ -16,7 +16,7 @@ from pathlib import Path
 
 
 
-from src.frontend.template.minify_assets import minify_js, minify_css
+from src.frontend.endpoints_html_paths.template.minify_assets import minify_js, minify_css
 from src.frontend.bundler_engine.lib.py_js_bundler.src.run import process as pack_js
 
 
@@ -90,7 +90,7 @@ def scan_folder(path,is_binary=False):
 
 
 def build_normalize_css() -> Resource:
-    txt = resources.files("src.frontend.template.templates").joinpath("normalize.css").read_text('utf-8')
+    txt = resources.files("src.frontend.endpoints_html_paths.template.templates").joinpath("normalize.css").read_text('utf-8')
     txt = minify_css(txt)
     return [
             Resource(
@@ -101,8 +101,8 @@ def build_normalize_css() -> Resource:
 
 def build_common_css() -> Resource:
     txt = ''
-    txt += resources.files("src.frontend.template.templates").joinpath("common.css").read_text('utf-8')
-    # txt += resources.files("src.frontend.template.templates").joinpath("project_specific.css").read_text('utf-8')
+    txt += resources.files("src.frontend.endpoints_html_paths.template.templates").joinpath("common.css").read_text('utf-8')
+    # txt += resources.files("src.frontend.endpoints_html_paths.template.templates").joinpath("project_specific.css").read_text('utf-8')
     txt = minify_css(txt)
     return [
         Resource(
@@ -124,8 +124,8 @@ def build_projectspecific_css() -> Resource:
 
 def build_common_js() -> Resource:
     txt = ''
-    txt += resources.files("src.frontend.template.templates").joinpath("common.js").read_text('utf-8')
-    # txt += resources.files("src.frontend.template.templates").joinpath("app.js").read_text('utf-8')
+    txt += resources.files("src.frontend.endpoints_html_paths.template.templates").joinpath("common.js").read_text('utf-8')
+    # txt += resources.files("src.frontend.endpoints_html_paths.template.templates").joinpath("app.js").read_text('utf-8')
     txt = minify_js(txt)
     return [
         Resource(
@@ -263,11 +263,11 @@ def build_app_js() -> Resource:
 
 
 def build_html_template() -> Resource:
-    # TEMPLATE_HTML_COPYBANNER = resources.files("src.frontend.template.templates").joinpath("copybanner.html").read_text('utf-8')
-    TEMPLATE_HTML_TABLE_BEGIN = resources.files("src.frontend.template.templates").joinpath("table_begin.html").read_text('utf-8')
-    TEMPLATE_HTML_TABLE_END = resources.files("src.frontend.template.templates").joinpath("table_end.html").read_text('utf-8')
-    TEMPLATE_HTML_BEGIN = resources.files("src.frontend.template.templates").joinpath("html_begin.html").read_text('utf-8')
-    TEMPLATE_HTML_END = resources.files("src.frontend.template.templates").joinpath("html_end.html").read_text('utf-8')
+    # TEMPLATE_HTML_COPYBANNER = resources.files("src.frontend.endpoints_html_paths.template.templates").joinpath("copybanner.html").read_text('utf-8')
+    TEMPLATE_HTML_TABLE_BEGIN = resources.files("src.frontend.endpoints_html_paths.template.templates").joinpath("table_begin.html").read_text('utf-8')
+    TEMPLATE_HTML_TABLE_END = resources.files("src.frontend.endpoints_html_paths.template.templates").joinpath("table_end.html").read_text('utf-8')
+    TEMPLATE_HTML_BEGIN = resources.files("src.frontend.endpoints_html_paths.template.templates").joinpath("html_begin.html").read_text('utf-8')
+    TEMPLATE_HTML_END = resources.files("src.frontend.endpoints_html_paths.template.templates").joinpath("html_end.html").read_text('utf-8')
     f = ''
     f += '\n\n'
     f += 'TEMPLATE_HTML_BEGIN = r"""\n'+sanitize(TEMPLATE_HTML_BEGIN)+'\n"""\n\n'

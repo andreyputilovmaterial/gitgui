@@ -1,5 +1,5 @@
 
-import { h, ref } from 'vue';
+import { h, ref, computed } from 'vue';
 
 import DiffView from './diffview.js';
 import { recordsFilterClasses } from '@/common_components/filter_records_form/index.js';
@@ -124,7 +124,12 @@ const Record = {
   <component-section-rollup :header="h(RecordHeader,{status,filepath:path,old_path,new_path})" :condensed="false">
     <form class="choose-textconv-params mdm-git-gui-diff-record-inner" action="#!" @submit.prevent="()=>undefined">
       <div class="error" style="color: #900; font-weight: 500;">{{ error }}</div>
-      Choose textconv processor...
+      <component-textconv-processor-select
+        v-model="processorSelection"
+        :processors="processors"
+        :busy="isBusy"
+        @replay="replay"
+      />
       <diff
         :filepath="path"
         :filepathLeft="old_path"
@@ -133,6 +138,7 @@ const Record = {
         :getTextconvOutputsRight="getTextconvOutputsRight"
         :repoStatus="repoStatus"
         :repoActions="repoActions"
+        :reloadKey="reloadKey"
       />
       <div class="is-busy-overlay">Working on it, please wait...</div>
     </form>
@@ -146,6 +152,13 @@ const Record = {
 
     const error = ref(null);
     const isBusy = ref(false);
+    const processorSelection = ref('');
+    const reloadKey = ref(0);
+    const processors = computed(() => props.repoStatus?.config?.info?.textconv_processors || []);
+
+    const replay = () => {
+      reloadKey.value = reloadKey.value + 1;
+    };
 
     function gitEntryType(mode) {
         const m = parseInt(mode, 8);
@@ -167,20 +180,20 @@ const Record = {
         }
     }
     
-    async function getContentsFromBlob(blobid,filemode,filename=null) {
+    async function getContentsFromBlob(blobid,filemode,filename=null,processor=undefined) {
       const filetype = gitEntryType(filemode);
       if( (filetype==='nocontent') )
         return await props.repoActions.textconvParseHeaders('');
       else if( !(filetype==='blob') )
         return await props.repoActions.textconvParseHeaders(`${filetype} ${blobid}`);
-      return await props.repoActions.catFileTextconv(blobid,filename||props.new_path);
+      return await props.repoActions.catFileTextconv(blobid, filename||props.new_path, { processor: processor || undefined });
     }
 
     const getTextconvOutputsLeft = async () => {
       try{
         error.value = null;
         isBusy.value = true;
-        return await getContentsFromBlob(props.old_oid,props.old_mode,props.old_path||props.path);
+        return await getContentsFromBlob(props.old_oid,props.old_mode,props.old_path||props.path, processorSelection.value);
       } catch(e) {
         error.value = e;
         props.repoActions.logError(`Failed when preparing diff results: ${e}`);
@@ -194,7 +207,7 @@ const Record = {
       try {
         error.value = null;
         isBusy.value = true;
-        return await getContentsFromBlob(props.new_oid,props.new_mode,props.new_path||props.path);
+        return await getContentsFromBlob(props.new_oid,props.new_mode,props.new_path||props.path, processorSelection.value);
       } catch(e) {
         error.value = e;
         props.repoActions.logError(`Failed when preparing diff results: ${e}`);
@@ -212,6 +225,10 @@ const Record = {
       getTextconvOutputsLeft,
       getTextconvOutputsRight,
       recordsFilterClasses,
+      processorSelection,
+      processors,
+      replay,
+      reloadKey,
     };
 
   },

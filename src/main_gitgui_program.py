@@ -36,6 +36,7 @@ from .cli_proxy_caller.read_conventions import (
 from .textconv import (
     textconv_from_data,
     textconv_from_stream,
+    list_textconv_processor_types,
 )
 from .output_postprocessors import register_output_postprocessor, output_postprocessors #, get_output_postprocessor
 from .output_postprocessors.tar import tar_output_processor
@@ -214,6 +215,7 @@ def main(*argcs,**kwargs):
 
     verify_python_ver = assess_python_ver()
     config['info'].update(verify_python_ver)
+    config['info']['textconv_processors'] = list_textconv_processor_types()
     if verify_python_ver.get('is_not_supported'):
         config['warnings'].append(f'Warning: python {verify_python_ver.get("python_version")} is quite old and is beyond its EOL and is not receiving security updates. Please consider updating.')
 

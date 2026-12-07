@@ -281,6 +281,7 @@ const View = {
     'fileModeRight',
     'repoStatus',
     'repoActions',
+    'reloadKey',
   ],
   template: `
 <div class="mdm-git-gui-diffview" @copy="onCopy">
@@ -336,16 +337,16 @@ const View = {
       ...DEFAULT_DIFF_SETTINGS,
       ...(props.repoStatus?.config?.settings?.diff || {}),
     }));
-    const memorySaveOffPromiseContext = {
-      resolve: () => { throw new Error('promise not inited'); },
-      reject: () => { throw new Error('promise not inited'); },
-      promise: undefined,
-    };
-    const memorySaveOff = new Promise((resolve,reject)=>{
-      memorySaveOffPromiseContext.resolve = resolve;
-      memorySaveOffPromiseContext.reject = reject;
-    });
-    memorySaveOffPromiseContext.promise = memorySaveOff;
+    // The "memory save" gate: a one-shot promise that resolves when the diff is
+    // allowed to be computed (a small file, or the user clicked "Click to calc
+    // diff"). Re-created on every run so a replay starts in the memory-save state.
+    let memorySaveOffResolve = () => {};
+    let memorySaveOff = Promise.resolve(true);
+    function resetMemorySaveGate() {
+      memorysave.value = true;
+      memorySaveOff = new Promise((resolve) => { memorySaveOffResolve = resolve; });
+    }
+    resetMemorySaveGate();
 
     const hasValue = v => {
       if( v==='' )
@@ -457,7 +458,7 @@ const View = {
           memorysave.value = true;
         } else {
           memorysave.value = false;
-          memorySaveOffPromiseContext.resolve(true);
+          memorySaveOffResolve(true);
         }
         await memorySaveOff;
         await nextTick();
@@ -568,12 +569,17 @@ const View = {
       }
     };
 
-    onMounted(async () => {
+    async function run() {
+      error.value = '';
+      linesRef.value = undefined;
+      statisticsLeft.value = {};
+      statisticsRight.value = {};
+      resetMemorySaveGate();
       try {
         await Promise.all([
           fetchDataLeft(),
           fetchDataRight(),
-          (async () => { /* console.log(`[DEBUG-diffview-component]: mounted: `,props); */ return true; })(),
+          (async () => { return true; })(),
         ]).then(prepareDiffs);
       } catch(e) {
         // fetchDataLeft/fetchDataRight/prepareDiffs already set `error` and reported
@@ -581,11 +587,14 @@ const View = {
         // inline status resolves to an error instead of an unhandled rejection.
         error.value = e;
       }
-    });
+    }
+
+    onMounted(run);
+    watch(() => props.reloadKey, run);
 
     watch(memorysave,()=>{
       if(!memorysave.value)
-        memorySaveOffPromiseContext.resolve(true);
+        memorySaveOffResolve(true);
     });
 
     return { error, lines: linesRef, hasValue, statisticsLeft, statisticsRight, memorysave, onCopy };

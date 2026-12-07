@@ -1,0 +1,12 @@
+.mdm-textconv-processor-select {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mdm-space-0-25x);
+}
+.mdm-textconv-processor-select .label {
+  color: #666;
+}
+.mdm-textconv-processor-select .mdm-textconv-processor-select-control {
+  flex: 0 1 auto;
+}

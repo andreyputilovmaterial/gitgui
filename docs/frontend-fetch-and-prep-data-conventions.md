@@ -90,9 +90,13 @@ only a busy/error flag, which is a smaller pattern.
 `window_fileviewer` is a presentational modal around the shared `catFileTextconv`
 operation. It receives a `resourceSpec` (+ optional `params`) and fetches the
 content itself through `useFetchTask`, so it is configurable (`params.processor`)
-and can be re-fetched. Callers open it with `{ resourcepath, params?, onDownload }`
-— they no longer pre-fetch and shape the content. Download remains an `onDownload`
-callback (UI), built by the caller.
+and can be re-fetched. The processor is chosen via the shared
+`component-textconv-processor-select` control (default `auto`, plus the registered
+types from `config.info.textconv_processors`); Replay re-runs the fetch, and after
+a fetch the dropdown reflects the processor actually used (`headersRecognized.type`).
+Callers open it with `{ resourcepath, onDownload }` — they no longer pre-fetch and
+shape the content. Download remains an `onDownload` callback (UI), built by the
+caller.
 
 ## "When" to replay (out of scope here)
 

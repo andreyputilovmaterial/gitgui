@@ -26,6 +26,7 @@ import ComponentInputRegexText from './common_components/input_regex_text/index'
 import ComponentInputFilepicker from './common_components/input_filepicker/index';
 import ComponentLoaderSpinner from './common_components/loader_spinner/index';
 import ComponentLoaderInProgress from './common_components/loader_inprogress/index';
+import ComponentTextconvProcessorSelect from './common_components/select_textconv_processor/index';
 import './common_components/css_grid/styles.css';
 
 // direct children shown in starting view in app - window panes
@@ -298,6 +299,7 @@ document.addEventListener("DOMContentLoaded", () => {
   app.component('component-input-filepicker',ComponentInputFilepicker);
   app.component('component-loader-spinner', ComponentLoaderSpinner);
   app.component('component-loader-inprogress', ComponentLoaderInProgress);
+  app.component('component-textconv-processor-select', ComponentTextconvProcessorSelect);
   app.use(router);
   app.mount('#gitui_app');
 

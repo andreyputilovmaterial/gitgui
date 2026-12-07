@@ -27,6 +27,12 @@ const View = {
     <fieldset class="mdmreport-controls">
       <h2><template v-if="resourcepathRevisionPart">View file <span class="resource resource-filepath">{{ resourcepathFilepathPart }}</span> from revision <span class="resource resource-revision">{{ resourcepathRevisionPart }}</span></template><template v-else>View file <span class="resource resource-resourcepath">{{ resourcepath }}</span></template></h2>
       <div class="error">{{ error }}</div>
+      <component-textconv-processor-select
+        v-model="processorSelection"
+        :processors="processors"
+        :busy="fetchBusy"
+        @replay="replay"
+      />
       <template v-if="notReady">Querying data, please wait...</template>
       <template v-else-if="!error">
         <div class="stats" v-if="['number','string'].includes(typeof size)"><span title="How many bytes were read by textconv utility - not necessarily the full size of file">File size<sup>*</sup>: </span><component-format-filesize :size="size" /></div>
@@ -60,6 +66,8 @@ const View = {
     const showAllHeaders = ref(false);
     const downloadBusy = ref(false);
     const downloadError = ref('');
+    const processorSelection = ref('');
+    const processors = computed(() => props.repoStatus?.config?.info?.textconv_processors || []);
 
     // Fetch the file content through the shared, replayable `catFileTextconv`
     // operation, so the viewer is configurable (params.processor) and can be
@@ -97,12 +105,32 @@ const View = {
       }
     };
 
-    onMounted(async () => {
+    // Fetch (or re-fetch) the content with the given textconv processor. When
+    // running in "auto" mode ('' / undefined), reflect the processor that was
+    // actually chosen back into the dropdown.
+    const load = async (processor) => {
+      const params = (processor && processors.value.includes(processor)) ? { processor } : undefined;
+      const content = await fetchTask.execute(props.resourcepath, params);
+      const actual = content && content.headersRecognized && content.headersRecognized.type;
+      if( actual && processors.value.includes(actual) )
+        processorSelection.value = actual;
+      return content;
+    };
+
+    const replay = async () => {
       try {
-        await fetchTask.execute(props.resourcepath, props.params);
+        await load(processorSelection.value);
       } catch {
         // catFileTextconv already reported the failure via repoActions.logError;
         // fetchTask.error carries it for the inline display.
+      }
+    };
+
+    onMounted(async () => {
+      try {
+        await load(processorSelection.value);
+      } catch {
+        // reported above
       }
     });
 
@@ -119,6 +147,10 @@ const View = {
       contentHeaders,
       headersRecognized,
       size,
+      processorSelection,
+      processors,
+      replay,
+      fetchBusy: fetchTask.isBusy,
     };
   },
 };

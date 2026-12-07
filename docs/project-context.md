@@ -683,6 +683,25 @@ requirements are met.
 
 Decisions and events with ongoing relevance, newest first.
 
+- (2026-12-07) **Textconv processor is selectable + replayable in the UI.** The
+  backend now exposes the registered processor type keys via
+  `config['info']['textconv_processors']` (new `list_textconv_processor_types()`
+  in `src/textconv/__init__.py`, sourced from the `processors` registry). A shared
+  component `common_components/select_textconv_processor` (registered as
+  `component-textconv-processor-select`) renders a `<select>` (default `auto` =
+  resolve by extension/magic/heuristic, plus each registered type) and a Replay
+  button; it emits `update:modelValue` + `replay`. The file viewer
+  (`window_fileviewer`) and each per-file diff record
+  (`page_version_compare/component_record.js`) use it: pick a processor + Replay
+  re-runs the fetch/prepare via `catFileTextconv(..., { processor })`. The file
+  viewer reflects the actually-used processor back into the dropdown after a fetch
+  (`headersRecognized.type`). The diff view (`diffview.js`) gained a `reloadKey`
+  prop and a `run()` (extracted from `onMounted`, with a re-creatable memory-save
+  gate) so a replay re-fetches both sides and recomputes the diff. The processor
+  list currently includes the full registry (incl. placeholders `spss`/`csv`/
+  `image` and the `office` alias to markitdown) — undecided whether to filter those
+  out of the UI.
+
 - (2026-12-07) **Frontend fetch/prepare conventions + replayable file viewer.**
   New canonical doc `docs/frontend-fetch-and-prep-data-conventions.md` codifies the
   model: `repoActions` holds only cross-component-reusable capabilities — shared-state

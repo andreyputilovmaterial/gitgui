@@ -5,7 +5,7 @@ frontend `catFileTextconv` sends. It lets a caller force a specific processor
 instead of the extension -> magic -> text/binary resolution order.
 """
 
-from src.textconv import textconv_from_data
+from src.textconv import textconv_from_data, list_textconv_processor_types
 
 
 MARKER = '###__TEXTCONV_108efe33_8af42f10_b98a_4b9b_b0b3_f66714dbf247: '
@@ -56,3 +56,11 @@ def test_processor_override_unknown_key_emits_a_readable_error():
     assert 'error' in headers
     assert 'unknown processor override' in _body(out)
     assert 'bogus' in _body(out)
+
+
+def test_list_textconv_processor_types_is_sorted_and_nonempty():
+    types = list_textconv_processor_types()
+
+    assert types == sorted(types)
+    assert 'text' in types
+    assert 'binary' in types

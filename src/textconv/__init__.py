@@ -223,4 +223,14 @@ def textconv_from_stream(inpFile: FileLikeObject,filename: str, processor_overri
 
 def textconv_from_data(data: bytes,filename: str, processor_override=None) -> str:
     return textconv_from_stream( BytesIO(data), filename, processor_override=processor_override )
+
+
+def list_textconv_processor_types():
+    """Return the registered textconv processor type keys, sorted.
+
+    These are the exact values accepted by ``processor_override`` (and thus by
+    the ``textconv --processor <key>`` pipe argument). The frontend uses this to
+    populate the processor-choice dropdown.
+    """
+    return sorted(processors.keys())
             

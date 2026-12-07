@@ -163,7 +163,7 @@ def resolve_type(extension, magic_mime, sample):
     return detect_text_or_binary(sample)
 
 
-def textconv_from_stream(inpFile: FileLikeObject,filename: str) -> str:
+def textconv_from_stream(inpFile: FileLikeObject,filename: str, processor_override=None) -> str:
 
     outputs = None
     error = None
@@ -183,12 +183,20 @@ def textconv_from_stream(inpFile: FileLikeObject,filename: str) -> str:
             extension = Path(filename).suffix
             magic_mime = describe_magic(file._sample)
 
-            file_type = resolve_type(extension, magic_mime, file._sample)
+            if processor_override is not None:
+                if processor_override not in processors:
+                    available = ", ".join(sorted(processors.keys()))
+                    raise Exception(f'TEXTCONV: unknown processor override {processor_override!r}; available: {available}')
+                file_type = processor_override
+            else:
+                file_type = resolve_type(extension, magic_mime, file._sample)
 
             print( make_header(f'extension: {extension}'), file=buf, end='\n' )
             if magic_mime is not None:
                 print( make_header(f'magic: {magic_mime}'), file=buf, end='\n' )
             print( make_header(f'type: {file_type}'), file=buf, end='\n' )
+            if processor_override is not None:
+                print( make_header(f'processor: {file_type}'), file=buf, end='\n' )
 
             processor = processors.get(file_type,None)
             if not processor:
@@ -213,6 +221,6 @@ def textconv_from_stream(inpFile: FileLikeObject,filename: str) -> str:
 
 
 
-def textconv_from_data(data: bytes,filename: str) -> str:
-    return textconv_from_stream( BytesIO(data), filename )
+def textconv_from_data(data: bytes,filename: str, processor_override=None) -> str:
+    return textconv_from_stream( BytesIO(data), filename, processor_override=processor_override )
             

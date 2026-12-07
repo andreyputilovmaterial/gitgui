@@ -77,7 +77,7 @@ const useCatFile = (getAppSetupExports) => {
     }
 
 
-    async function catFileTextconvRawtext(resourceSpec,filename=null) {
+    async function catFileTextconvRawtext(resourceSpec,filename=null,params={}) {
         const {repoActions} = getAppSetupExports();
         const isEmpty = !resourceSpec;
         const isFromWorkTree = !isEmpty && /^worktree:.*/.test(resourceSpec);
@@ -93,7 +93,8 @@ const useCatFile = (getAppSetupExports) => {
         await jobData.promiseDownloadLinkReady;
         const downloadUrl = jobData.getDownloadUrl(filename);
 
-        const pipeArgs = [ 'textconv', '--filename', filename ];
+        const processor = params && params.processor;
+        const pipeArgs = [ 'textconv', '--filename', filename, ...( processor ? ['--processor', processor] : [] ) ];
         // Attach the next pipe participant (textconv) to the producer's stdout by
         // PUTting its request onto the producer's download URL. This must happen
         // before awaiting jobData.promise — it's what starts consuming the
@@ -148,9 +149,9 @@ const useCatFile = (getAppSetupExports) => {
         return result;
     }
 
-    async function catFileTextconv(resourceSpec,filename) {
+    async function catFileTextconv(resourceSpec,filename,params={}) {
         const {repoActions} = getAppSetupExports();
-        const textconvOutputs = await catFileTextconvRawtext(resourceSpec,filename);
+        const textconvOutputs = await catFileTextconvRawtext(resourceSpec,filename,params);
         const content = await repoActions.textconvParseHeaders(textconvOutputs);
         return content;
     }

@@ -26,10 +26,13 @@ def make_textconv_output_processor(config):
                 # type=str,
                 # required=True
             )
+        parser.add_argument(
+                '--processor',
+            )
         args = parser.parse_args(argcs)
         if not args.filename:
             raise TextconvUsageError(f'textconv: filename is required, got {repr(args.filename)}')
-        result = textconv_from_stream(stdin_stream,filename=args.filename)
+        result = textconv_from_stream(stdin_stream, filename=args.filename, processor_override=args.processor)
         print(result,file=stdout_stream)
         return 0
 

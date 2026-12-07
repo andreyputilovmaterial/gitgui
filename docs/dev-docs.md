@@ -18,6 +18,7 @@
 | `docs/streaming-jobs.md` | Canonical reference for the job/pipe model. |
 | `docs/textconv.md` | Canonical reference for the textconv subsystem (header contract, hash, wiring). |
 | `docs/diffing.md` | Canonical reference for the file-diff feature (two-pass model, context collapsing, run-location options). |
+| `docs/frontend-fetch-and-prep-data-conventions.md` | Canonical reference for how the frontend fetches and prepares data (operations, shared vs. component-local state, replay). |
 | `docs/maintenance-log.md` | Cross-project structural notes shared with sibling projects. |
 | `docs/roadmap.md` | Plans / reminders / things to consider. |
 | `src/frontend/endpoints_html_paths/template/templates/common.css.changelog.md` | Changelog for the global CSS skin. |

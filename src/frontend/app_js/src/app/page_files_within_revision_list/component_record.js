@@ -27,7 +27,7 @@ const Record = {
 <div :class="[...['files-record','mdm-ui-record'],...recordsFilterClasses(componentRecordsFiltData)]" :key="filepath" :data-recordsfilter-filepath="filepath">
   <div class="error">{{ error }}</div>
   <div v-if="showBulkRestoreCheckbox" class="mdmreport-controls-group bulk-restore-checkbox-outer"><input v-model="bulkRestoreVModel.checked" class="bulk-restore-checkbox mdmreport-control" type="checkbox" :value="filepath"></div>
-  <span class="link-view-file mdm-ui-record-col-view-file mdm-ui-record-col-1" title="View file"><component-loader-spinner v-if="fileViewLinkBusy && !fileViewLinkWindowIsOpen" /><span class="label">View file: </span><a @click.prevent="navigateFileViewPage" href="#!"><i class="ri-file-text-line"></i></a></span>
+  <span class="link-view-file mdm-ui-record-col-view-file mdm-ui-record-col-1" title="View file"><span class="label">View file: </span><a @click.prevent="navigateFileViewPage" href="#!"><i class="ri-file-text-line"></i></a></span>
   <span class="link-download-file mdm-ui-record-col-download-file mdm-ui-record-col-2" title="Download file"><component-loader-spinner v-if="fileDownloadLinkBusy" /><span class="label">Download file: </span><a @click.prevent="handleDownloadFile" href="#!" download><i class="ri-folder-download-line"></i></a></span>
   <span class="filepath mdm-ui-record-col-filepath mdm-ui-record-col-3" title="File path"><span class="label">File path: </span>{{ filepath }}</span>
 </div>
@@ -35,48 +35,28 @@ const Record = {
   setup(props) {
 
     const error = ref('');
-    const fileViewLinkBusy = ref(false);
     const fileViewLinkWindowIsOpen = ref(false);
     const fileDownloadLinkBusy = ref(false);;
 
     const navigateFileViewPage = async () => {
+      if( fileViewLinkWindowIsOpen.value )
+        return;
+      fileViewLinkWindowIsOpen.value = true;
+      error.value = '';
       try {
-        fileViewLinkBusy.value = true;
-        fileViewLinkWindowIsOpen.value = false;
-        const resourcepath = `${props.hash}:${props.filepath}`;
-        const filename = `${resourcepath}`.replace(/^\w+:/ig,'').replace(/\/\\/ig,'/').split('/').pop();
-
-        error.value = '';
-        const content = await props.repoActions.catFileTextconv(`${props.hash}:${props.filepath}`,filename,props.filepath);
-
-        try {
-          fileViewLinkWindowIsOpen.value = true;
-          await props.repoActions.createModal(h(PageFileView,{
-            ...props,
-            resourcepath: resourcepath,
-            size: content?.headersRecognized?.bytes_consumed,
-            contentAsText: content.text,
-            contentHeaders: content.headers,
-            headersRecognized: content.headersRecognized,
-            onDownload: downloadFile,
-          }));
-        } finally {
-          fileViewLinkWindowIsOpen.value = false;
-        }
-
-        fileViewLinkBusy.value = false;
-        error.value = '';
-
+        await props.repoActions.createModal(h(PageFileView,{
+          ...props,
+          resourcepath: `${props.hash}:${props.filepath}`,
+          onDownload: downloadFile,
+        }));
       } catch(e) {
         if( e instanceof Error ) {
-          props.repoActions.logError(`Failed to navigate to page: history-file-view/${props?.hash}: ${e}`);
+          props.repoActions.logError(`Failed to open file viewer: history-file-view/${props?.hash}: ${e}`);
           error.value = e;
-          fileViewLinkBusy.value = false;
           throw e;
         }
-        fileViewLinkBusy.value = false;
+        // non-Error rejection = user closed the modal (cancel)
       } finally {
-        fileViewLinkBusy.value = false;
         fileViewLinkWindowIsOpen.value = false;
       }
     };
@@ -112,8 +92,6 @@ const Record = {
     return {
       navigateFileViewPage,
       handleDownloadFile,
-      fileViewLinkBusy,
-      fileViewLinkWindowIsOpen,
       fileDownloadLinkBusy,
       error,
       recordsFilterClasses,

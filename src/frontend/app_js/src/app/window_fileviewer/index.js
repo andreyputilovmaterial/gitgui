@@ -1,5 +1,7 @@
 
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
+
+import useFetchTask from '@/common_vue_helpers/use_fetch_task';
 
 import './style.css';
 
@@ -13,10 +15,7 @@ import './style.css';
 const View = {
   props: [
     'resourcepath',
-    'size',
-    'contentHeaders',
-    'headersRecognized',
-    'contentAsText',
+    'params',
     'repoStatus',
     'repoActions',
     'onDownload',
@@ -28,15 +27,18 @@ const View = {
     <fieldset class="mdmreport-controls">
       <h2><template v-if="resourcepathRevisionPart">View file <span class="resource resource-filepath">{{ resourcepathFilepathPart }}</span> from revision <span class="resource resource-revision">{{ resourcepathRevisionPart }}</span></template><template v-else>View file <span class="resource resource-resourcepath">{{ resourcepath }}</span></template></h2>
       <div class="error">{{ error }}</div>
-      <div class="stats" v-if="['number','string'].includes(typeof size)"><span title="How many bytes were read by textconv utility - not necessarily the full size of file">File size<sup>*</sup>: </span><component-format-filesize :size="size" /></div>
-      <div class="stats" v-if="!!headersRecognized?.type">
-        <div>Textconv processor: {{ headersRecognized?.type }}</div>
-        <a v-if="!showAllHeaders" class="mdm-git-gui-fileview-headers-toggle" href="#!" @click.prevent="showAllHeaders = true">show all headers</a>
-        <div v-else class="mdm-git-gui-fileview-headers">
-          <div v-for="(header, i) in contentHeaders" :key="i" class="mdm-git-gui-fileview-header">{{ header }}</div>
+      <template v-if="notReady">Querying data, please wait...</template>
+      <template v-else-if="!error">
+        <div class="stats" v-if="['number','string'].includes(typeof size)"><span title="How many bytes were read by textconv utility - not necessarily the full size of file">File size<sup>*</sup>: </span><component-format-filesize :size="size" /></div>
+        <div class="stats" v-if="!!headersRecognized?.type">
+          <div>Textconv processor: {{ headersRecognized?.type }}</div>
+          <a v-if="!showAllHeaders" class="mdm-git-gui-fileview-headers-toggle" href="#!" @click.prevent="showAllHeaders = true">show all headers</a>
+          <div v-else class="mdm-git-gui-fileview-headers">
+            <div v-for="(header, i) in contentHeaders" :key="i" class="mdm-git-gui-fileview-header">{{ header }}</div>
+          </div>
         </div>
-      </div>
-      <textarea readonly disabled class="mdm-git-gui-filecontents">{{ contentAsText }}</textarea>
+        <textarea readonly disabled class="mdm-git-gui-filecontents">{{ contentAsText }}</textarea>
+      </template>
       <div class="mdm-git-gui-fileview-actions">
         <button type="submit" class="mdm-btn mdm-modal-close">Close</button>
         <button v-if="!!onDownload" type="button" class="mdm-btn mdm-modal-close mdm-git-gui-fileview-download" :disabled="downloadBusy" @click.prevent="handleDownload">
@@ -52,26 +54,43 @@ const View = {
   },
   setup(props) {
 
-    const error = ref('');
     const isPathWithRevision = v => /^(\w+):(.*)/.test(`${v}`);
-    const resourcepathRevisionPart = ref( isPathWithRevision(props.resourcepath) ? `${props.resourcepath}`.replace(/^(\w+):(.*)$/,'$1') : null );
-    const resourcepathFilepathPart = ref( isPathWithRevision(props.resourcepath) ? `${props.resourcepath}`.replace(/^(\w+):(.*)$/,'$2') : props.resourcepath );
-    const isFailed = ref(Object.keys(props?.headersRecognized || {}).includes('error'));
+    const resourcepathRevisionPart = computed(() => isPathWithRevision(props.resourcepath) ? `${props.resourcepath}`.replace(/^(\w+):(.*)$/,'$1') : null);
+    const resourcepathFilepathPart = computed(() => isPathWithRevision(props.resourcepath) ? `${props.resourcepath}`.replace(/^(\w+):(.*)$/,'$2') : props.resourcepath);
     const showAllHeaders = ref(false);
     const downloadBusy = ref(false);
+    const downloadError = ref('');
+
+    // Fetch the file content through the shared, replayable `catFileTextconv`
+    // operation, so the viewer is configurable (params.processor) and can be
+    // re-fetched. The fetch/loading/error lifecycle is uniform (useFetchTask).
+    const fetchTask = useFetchTask(
+      (resourcepath, params) => props.repoActions.catFileTextconv(resourcepath, null, params)
+    );
+
+    const content = computed(() => fetchTask.data.value);
+    const contentAsText = computed(() => (content.value && content.value.text) || '');
+    const contentHeaders = computed(() => (content.value && content.value.headers) || []);
+    const headersRecognized = computed(() => (content.value && content.value.headersRecognized) || {});
+    const size = computed(() => (headersRecognized.value && headersRecognized.value.bytes_consumed) || undefined);
+    const isFailed = computed(() => Object.keys(headersRecognized.value || {}).includes('error'));
+
+    // One error line: the content fetch error takes precedence; the download
+    // action reports its own error into downloadError.
+    const error = computed(() => fetchTask.error.value || downloadError.value);
 
     const handleDownload = async () => {
       if( typeof props.onDownload!=='function' )
         return;
       try {
         downloadBusy.value = true;
-        error.value = '';
+        downloadError.value = '';
         await props.onDownload();
-        error.value = '';
+        downloadError.value = '';
       } catch(e) {
         if( e instanceof Error ) {
           props.repoActions.logError(`Failed to download file: ${e}`);
-          error.value = e;
+          downloadError.value = e;
         }
       } finally {
         downloadBusy.value = false;
@@ -79,9 +98,12 @@ const View = {
     };
 
     onMounted(async () => {
-      await Promise.all([
-        // getFilesList(),
-      ])
+      try {
+        await fetchTask.execute(props.resourcepath, props.params);
+      } catch {
+        // catFileTextconv already reported the failure via repoActions.logError;
+        // fetchTask.error carries it for the inline display.
+      }
     });
 
     return {
@@ -89,10 +111,14 @@ const View = {
       resourcepathRevisionPart,
       resourcepathFilepathPart,
       isFailed,
-      isPathWithRevision,
       showAllHeaders,
       downloadBusy,
       handleDownload,
+      notReady: fetchTask.notReady,
+      contentAsText,
+      contentHeaders,
+      headersRecognized,
+      size,
     };
   },
 };

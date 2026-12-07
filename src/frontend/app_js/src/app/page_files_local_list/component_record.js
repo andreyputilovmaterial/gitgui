@@ -41,7 +41,6 @@ const Record = {
   <div class="error">{{ error }}</div>
   <span class="git-status-indicator mdm-ui-record-col-gitstatusindicator mdm-ui-record-col-1 code" :title=" fileTracked ? 'Status' : 'Status (Untracked file/directory - ignored per rules in .gitignore)' ">{{ fileStatus?.index }}{{ fileStatus?.worktree }}</span>
   <span v-if="type==='file'" class="link-view-file mdm-ui-record-col-view-file mdm-ui-record-col-2" :title=" fileTracked ? 'View file' : 'View file (Untracked file/directory - ignored per rules in .gitignore)' ">
-    <component-loader-spinner v-if="fileViewLinkBusy && !fileViewLinkWindowIsOpen" />
     <span class="label">View file: </span>
       <a @click.prevent="navigateFileViewPage" href="#!"><i class="ri-file-text-line"></i></a>
     </span>
@@ -63,7 +62,6 @@ const Record = {
   setup(props) {
 
     const error = ref('');
-    const fileViewLinkBusy = ref(false);
     const fileViewLinkWindowIsOpen = ref(false);
 
     const fileTracked = computed(()=>(props.type==='directory')?props.repoActions.checkFolderTracked(props.filepath):props.repoActions.checkFileTracked(props.filepath));
@@ -84,43 +82,24 @@ const Record = {
     };
 
     const navigateFileViewPage = async () => {
+      if( fileViewLinkWindowIsOpen.value )
+        return;
+      fileViewLinkWindowIsOpen.value = true;
+      error.value = '';
       try {
-        fileViewLinkBusy.value = true;
-        fileViewLinkWindowIsOpen.value = false;
-        const resourcepath = `${props.namespace}:${props.filepath}`;
-        const filename = `${props.filepath}`.split('/').pop();
-
-        error.value = '';
-        const content = await props.repoActions.catFileTextconv(resourcepath,filename);
-
-        try {
-          fileViewLinkWindowIsOpen.value = true;
-          await props.repoActions.createModal(h(PageFileView,{
-            ...props,
-            resourcepath: resourcepath,
-            size: content?.headersRecognized?.bytes_consumed,
-            contentAsText: content.text,
-            contentHeaders: content.headers,
-            headersRecognized: content.headersRecognized,
-            onDownload: downloadFile,
-          }));
-        } finally {
-          fileViewLinkWindowIsOpen.value = false;
-        }
-
-        fileViewLinkBusy.value = false;
-        error.value = '';
-
+        await props.repoActions.createModal(h(PageFileView,{
+          ...props,
+          resourcepath: `${props.namespace}:${props.filepath}`,
+          onDownload: downloadFile,
+        }));
       } catch(e) {
         if( e instanceof Error ) {
-          props.repoActions.logError(`Failed to navigate to file viewer page: ${props?.filepath}: ${e}`);
+          props.repoActions.logError(`Failed to open file viewer: ${props?.filepath}: ${e}`);
           error.value = e;
-          fileViewLinkBusy.value = false;
           throw e;
         }
-        fileViewLinkBusy.value = false;
+        // non-Error rejection = user closed the modal (cancel)
       } finally {
-        fileViewLinkBusy.value = false;
         fileViewLinkWindowIsOpen.value = false;
       }
     };
@@ -150,8 +129,6 @@ const Record = {
 
     return {
       navigateFileViewPage,
-      fileViewLinkBusy,
-      fileViewLinkWindowIsOpen,
       navigateInside,
       fileStatus,
       fileModifiedWorkingTree,

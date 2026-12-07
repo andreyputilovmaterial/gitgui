@@ -683,6 +683,31 @@ requirements are met.
 
 Decisions and events with ongoing relevance, newest first.
 
+- (2026-12-07) **Frontend fetch/prepare conventions + replayable file viewer.**
+  New canonical doc `docs/frontend-fetch-and-prep-data-conventions.md` codifies the
+  model: `repoActions` holds only cross-component-reusable capabilities — shared-state
+  writers (`getStatus`, `updateHistory`/`ensureHistoryFresh`, `updateGitRepoExistence`,
+  `gitignoreRead`) plus reusable per-invocation operations (`executeGitCommand*`,
+  `catFileBinary`/`catFileTextconv`, `textconv`, `diff`, `createModal`, `logError`);
+  single-consumer fetches (worktree dir list, one-revision `ls-tree`, one-pair
+  `git diff --raw --stat`) stay in their component. Added `useFetchTask`
+  (`common_vue_helpers/use_fetch_task.js` + Vitest): the uniform component-local
+  wrapper around one operation (`execute(...args)` forwards args / `reset()` /
+  `{data,error,isBusy,hasRun,notReady}`), holding `data` so a task is replayable
+  with different params. `catFileTextconv(resourceSpec, filename, params)` now takes
+  `params.processor` → pipe arg `textconv --processor <key>`; backend
+  `textconv_from_stream`/`textconv_from_data` gain `processor_override` (validated
+  against the `processors` registry, `processor:` header emitted),
+  `make_textconv_output_processor` parses `--processor`; regression tests in
+  `tests/test_textconv_processor_override.py`. The file viewer modal
+  (`window_fileviewer`) no longer receives pre-fetched `contentAsText`/`headers`/
+  `size` — it fetches via `catFileTextconv` itself through `useFetchTask`, so it is
+  configurable (`params.processor`) and replayable; its three callers (worktree
+  record, compact record, revision record) now open it with
+  `{ resourcepath, onDownload }`. Download stays a caller-supplied `onDownload`
+  callback (UI, not an engine operation — no `catFileDownload`). "When to replay"
+  (lifecycle/refresh) is a separate, still-deferred concern.
+
 - (2026-12-07) **History data lifecycle.** History is now fetched on demand and
   refreshed on tab re-entry, window focus/visibility, and after an in-app
   commit. The compare page deep-link bug (no author/message/prev-next) is fixed

@@ -90,3 +90,21 @@
 .mdm-git-gui-historyfileslistview .revision-info-field .label {
   color: #666;
 }
+
+/* "Compare with previous" link below the revision fields. Always rendered so a
+   missing previous revision keeps its slot reserved (visibility hidden). */
+.mdm-git-gui-historyfileslistview .revision-info .revision-compare-link {
+  display: block;
+  padding: 2px 0;
+  color: #666;
+  text-decoration: none;
+  cursor: pointer;
+  outline: none;
+  transition: color var(--mdm-transition);
+}
+.mdm-git-gui-historyfileslistview .revision-info .revision-compare-link:hover {
+  color: var(--mdm-color-link);
+}
+.mdm-git-gui-historyfileslistview .revision-info .revision-compare-link.is-hidden {
+  visibility: hidden;
+}

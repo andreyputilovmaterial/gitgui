@@ -39,8 +39,7 @@
   transition: color var(--mdm-transition);
 }
 
-.mdm-git-gui-historydiff-revision-info .revision-nav:hover,
-.mdm-git-gui-historydiff-revision-info .revision-nav:focus {
+.mdm-git-gui-historydiff-revision-info .revision-nav:hover {
   color: var(--mdm-color-link);
 }
 

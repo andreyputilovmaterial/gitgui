@@ -483,6 +483,12 @@ requirements are met.
   `repoStatus.historyData.history`. The links are always rendered and only
   `visibility: hidden` when there is no prev/next (or the hash is `worktree`/
   `index`), so the reserved slot keeps the layout from jumping between pages.
+- The revision-files page (`page_files_within_revision_list`, route
+  `history/:hash/files`) has a matching "Compare with previous" link below the
+  commit-message field (same indent, muted `#666` → standard link color on
+  hover). It navigates to `cmp/prev/hash` and, like the compare-page links, is
+  always rendered but `visibility: hidden` when the revision has no older
+  neighbour.
 - A `git diff --stat`-style block (`.mdm-git-gui-historydiff-stat`) sits between
   the commit-summary banners and the records filter. It is produced with **no
   extra git call**: the existing `git diff` was changed from
@@ -650,6 +656,15 @@ requirements are met.
 ## History
 
 Decisions and events with ongoing relevance, newest first.
+
+- (2026-12-07) **Revision files page: "Compare with previous" link.**
+  `page_files_within_revision_list` shows a "Compare with previous" link below
+  the commit-message field (same indent, muted `#666` → `--mdm-color-link` on
+  hover). It computes `prevHash` (the revision just older than the current one)
+  from the newest-first `repoStatus.historyData.history` and navigates to
+  `cmp/prev/hash`. When there is no previous revision the link stays rendered
+  but `visibility: hidden`, reserving its slot. Covered by tests in
+  `page_files_within_revision_list/index.test.js`.
 
 - (2026-12-07) **Compare page: prev/next navigation links above each banner.**
   `page_version_compare` now wraps each `Left`/`Right` banner in a

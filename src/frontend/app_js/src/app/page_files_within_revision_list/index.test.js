@@ -1,7 +1,53 @@
 import { describe, it, expect, vi } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
+import { createRouter, createMemoryHistory } from 'vue-router';
 
 import View from './index.js';
+
+const Dummy = { render: () => null };
+
+function makeRouter() {
+  return createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      {
+        path: '/',
+        component: Dummy,
+        children: [
+          {
+            path: 'history',
+            component: Dummy,
+            children: [
+              { path: 'cmp/:hash1/:hash2', name: 'history-compare', component: Dummy },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+}
+
+async function waitForRoute(router, name) {
+  for (let i = 0; i < 20; i += 1) {
+    if (router.currentRoute.value.name === name) return;
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
+  throw new Error(`route did not reach "${name}" (stayed at "${router.currentRoute.value.name}")`);
+}
+
+function makeMountOptions(props, router) {
+  return {
+    props,
+    global: {
+      plugins: [router],
+      stubs: {
+        'component-format-hash': true,
+        'component-format-datetime': true,
+        'files-records': true,
+      },
+    },
+  };
+}
 
 describe('page_files_within_revision_list', () => {
   it('refetches the file list when the hash changes', async () => {
@@ -16,17 +62,9 @@ describe('page_files_within_revision_list', () => {
       logError: vi.fn(),
     };
     const repoStatus = {};
+    const router = makeRouter();
 
-    const wrapper = mount(View, {
-      props: { hash: 'aaa', repoStatus, repoActions },
-      global: {
-        stubs: {
-          'component-format-hash': true,
-          'component-format-datetime': true,
-          'files-records': true,
-        },
-      },
-    });
+    const wrapper = mount(View, makeMountOptions({ hash: 'aaa', repoStatus, repoActions }, router));
     await flushPromises();
 
     expect(executeGitCommand).toHaveBeenCalledTimes(1);
@@ -62,16 +100,9 @@ describe('page_files_within_revision_list', () => {
       },
     };
 
-    const wrapper = mount(View, {
-      props: { hash: 'aaa', repoStatus, repoActions },
-      global: {
-        stubs: {
-          'component-format-hash': true,
-          'component-format-datetime': true,
-          'files-records': true,
-        },
-      },
-    });
+    const router = makeRouter();
+
+    const wrapper = mount(View, makeMountOptions({ hash: 'aaa', repoStatus, repoActions }, router));
     await flushPromises();
 
     expect(updateHistory).toHaveBeenCalledTimes(1);
@@ -83,4 +114,53 @@ describe('page_files_within_revision_list', () => {
     expect(text).toContain('Jane Doe');
     expect(text).toContain('Add project context');
   });
+
+  it('renders a "Compare with previous" link that navigates to the previous revision', async () => {
+    const executeGitCommand = vi.fn(async () => ({ exit_code: 0, stderr: '', stdout: '' }));
+    const repoActions = { executeGitCommand, updateHistory: vi.fn(async () => {}), logError: vi.fn() };
+    const repoStatus = {
+      historyData: {
+        history: [
+          { hash: 'A', author: 'a', message: 'm', timestamp: new Date() },
+          { hash: 'B', author: 'b', message: 'm', timestamp: new Date() },
+          { hash: 'C', author: 'c', message: 'm', timestamp: new Date() },
+        ],
+      },
+    };
+    const router = makeRouter();
+
+    const wrapper = mount(View, makeMountOptions({ hash: 'B', repoStatus, repoActions }, router));
+    await flushPromises();
+
+    const link = wrapper.find('.revision-compare-link');
+    expect(link.exists()).toBe(true);
+    expect(link.classes()).not.toContain('is-hidden');
+
+    await link.trigger('click');
+    await waitForRoute(router, 'history-compare');
+    expect(router.currentRoute.value.params).toEqual({ hash1: 'C', hash2: 'B' });
+  });
+
+  it('reserves the link slot (hidden) when there is no previous revision', async () => {
+    const executeGitCommand = vi.fn(async () => ({ exit_code: 0, stderr: '', stdout: '' }));
+    const repoActions = { executeGitCommand, updateHistory: vi.fn(async () => {}), logError: vi.fn() };
+    const repoStatus = {
+      historyData: {
+        history: [
+          { hash: 'A', author: 'a', message: 'm', timestamp: new Date() },
+          { hash: 'C', author: 'c', message: 'm', timestamp: new Date() },
+        ],
+      },
+    };
+    const router = makeRouter();
+
+    // C is the oldest revision, so there is no previous revision.
+    const wrapper = mount(View, makeMountOptions({ hash: 'C', repoStatus, repoActions }, router));
+    await flushPromises();
+
+    const link = wrapper.find('.revision-compare-link');
+    expect(link.exists()).toBe(true);
+    expect(link.classes()).toContain('is-hidden');
+  });
+
 });

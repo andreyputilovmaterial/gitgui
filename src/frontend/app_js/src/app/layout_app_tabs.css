@@ -1,21 +1,20 @@
-/* Physical back button in the tab bar (see layout_app_tabs.js). It is a direct
-   child of .mdm-ui-tabbed-panes-head, so it already inherits the tab skin
-   (padding/background/hover) from the shared tabbed-panes styles. These rules
-   only make the arrow read as a navigation control, not a tab. */
+/* Physical back button, rendered just below the tab bar (see layout_app_tabs.js).
+   It lives inside .mdm-ui-tabbed-panes-inner and is absolutely positioned so it
+   occupies the pane's existing top gap instead of adding a row of its own:
+   showing or hiding it never shifts the tabs above or the content below. */
 
-.mdm-git-gui-tabbed-panes-back,
-.mdm-git-gui-tabbed-panes-back:link,
-.mdm-git-gui-tabbed-panes-back:visited,
-.mdm-git-gui-tabbed-panes-back:hover,
-.mdm-git-gui-tabbed-panes-back:active {
+.mdm-git-gui-tabbed-panes-back {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    padding: 0;
     text-decoration: none;
-    color: #385;
-    font-weight: 700;
-    font-size: 1.15em;
+    color: #666;
+    font-size: 1.4em;
     line-height: 1;
+    transition: color var(--mdm-transition);
 }
-/* The circle-line icon reads slightly smaller than the plain arrow at the same
-   em size, so nudge it up a touch to keep the button visually balanced. */
-.mdm-git-gui-tabbed-panes-back i {
-    font-size: 1.1em;
+.mdm-git-gui-tabbed-panes-back:hover {
+    color: var(--mdm-color-green);
 }

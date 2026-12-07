@@ -4,6 +4,11 @@
   container-type: inline-size;
 }
 
+/* The leading description sits flush against the pane's top padding. */
+.mdm-git-gui-page-history-overview .description {
+  margin-top: 0;
+}
+
 /* --- History record card (full view) -----------------------------------------
    The record reserves a left gutter for the compare radio buttons, which stay
    on the white page background. The visible grey card starts to the right of

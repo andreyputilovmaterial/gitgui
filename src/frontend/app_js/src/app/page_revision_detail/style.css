@@ -4,6 +4,11 @@
     container-type: inline-size;
 }
 
+/* The leading description sits flush against the pane's top padding. */
+.mdm-git-gui-revisiondetail .description {
+    margin-top: 0;
+}
+
 .mdm-git-gui-revisiondetail .revision-fields {
     border: 1px solid #dbdbdb;
     padding: var(--mdm-space-0-5x);

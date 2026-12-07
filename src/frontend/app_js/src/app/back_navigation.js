@@ -1,6 +1,6 @@
 import { ref, computed } from 'vue';
 
-// Physical "back" button (the ← in the tab bar). It navigates to the previous
+// Physical "back" button (the ← just below the tab bar). It navigates to the previous
 // *page* within the current tab, never undoing a tab switch and never stepping
 // up one level inside the same page (e.g. walking the files tree).
 //

@@ -9,8 +9,9 @@ import { canGoBack, goBack } from './back_navigation';
 // active-class, which stays active for nested child routes (files/history/...
 // children) once those are added.
 //
-// The leading "←" is the physical back button: it appears only when the current
-// tab has a previous *page* to go back to (see back_navigation.js).
+// The "←" is the physical back button: it appears only when the current tab has
+// a previous *page* to go back to (see back_navigation.js). It is rendered just
+// below the tab bar (absolutely positioned in the inner pane), not as a tab.
 const TABS = [
   { name: 'home',       title: 'Overview' },
   { name: 'files',      title: 'Files' },
@@ -24,13 +25,6 @@ const AppTabsLayout = {
   template: `
 <div class="mdm-ui-tabbed-panes">
   <div class="mdm-ui-tabbed-panes-head">
-    <a
-      v-if="canGoBack"
-      href="#!"
-      class="mdm-git-gui-tabbed-panes-back"
-      title="Back"
-      @click.prevent="goBack"
-    ><i class="ri-arrow-left-circle-line"></i></a>
     <router-link
       v-for="tab in tabs"
       :key="tab.name"
@@ -40,6 +34,13 @@ const AppTabsLayout = {
     >{{ tab.title }}</router-link>
   </div>
   <div class="mdm-ui-tabbed-panes-inner">
+    <a
+      v-if="canGoBack"
+      href="#!"
+      class="mdm-git-gui-tabbed-panes-back"
+      title="Back"
+      @click.prevent="goBack"
+    ><i class="ri-arrow-left-long-line"></i></a>
     <router-view v-slot="{ Component }">
       <keep-alive>
         <component :is="Component" />

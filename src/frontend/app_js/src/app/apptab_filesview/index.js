@@ -10,7 +10,7 @@ import './style.css';
 const View = {
   template: `
 <div class="mdm-git-gui-filesview">
-  <p>Files in working tree.<br />
+  <p class="description">Files in working tree.<br />
 Changed files are in orange. Merge conflicts are in pink. Untracked/ignored files are greyed out.</p>
   <router-view v-slot="{ Component }">
     <keep-alive>

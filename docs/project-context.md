@@ -617,6 +617,33 @@ requirements are met.
 
 Decisions and events with ongoing relevance, newest first.
 
+- (2026-12-07) **Unified the pane top spacing.** `.mdm-ui-tabbed-panes-inner`
+  top padding doubled from 14px to one modular indent step
+  (`var(--mdm-space)` = 30px; sides/bottom stay 14px), and every tab page whose
+  first element is a leading `<p class="description">` now zeroes its top margin
+  so it sits flush against that padding instead of adding the default `1em`
+  (14px at the app's base font) or a stray 2px on top. Added the
+  `margin-top: 0` rule to `page_revisions_list`, `page_revision_detail`,
+  `page_pack_list_objects`, `page_version_compare`; changed
+  `page_files_within_revision_list`'s `2px 0` → `0 0 2px`; and gave the Files
+  tab's leading `<p>` the `description` class + the same rule
+  (`apptab_filesview`). Tools-home / test pages already used `margin: 0 0 15px`.
+  Note: the base font is 14px, so the old `1em` top margin was 14px, not 16px.
+
+- (2026-12-07) **Physical "back" button moved out of the tab bar.** The per-pane
+  back button (`layout_app_tabs.js` + `layout_app_tabs.css`) no longer sits as a
+  leading tab in `.mdm-ui-tabbed-panes-head`. It is now the first child of
+  `.mdm-ui-tabbed-panes-inner`, absolutely positioned (`top: 0; left: 0`) so it
+  sits in the pane's top padding gap just below the tab line without
+  adding a row — showing/hiding it never shifts the tabs above or the content
+  below. Icon changed `ri-arrow-left-circle-line` → `ri-arrow-left-long-line`;
+  default color `#666`, hover → `var(--mdm-color-green)` with
+  `var(--mdm-transition)`. The old `i { font-size: 1.1em }` circle-icon
+  compensation was dropped. Arrow sized `1.4em` (was `1.15em`) to read a bit
+  thicker/heavier — Remix icon glyphs are vectors, so `font-size` scales the
+  stroke width together with the size (the `-fill` variant
+  `ri-arrow-left-long-fill` is the "heavier at same size" alternative).
+
 - (2026-12-07) **Bulk-restore success message: destination path is now a clickable copy link.** `component_records.js` no longer builds the success message as one string; it stores `bulkRestoreSuccessDest` + `bulkRestoreSuccessFileCount` and renders the path as an `<a>` wearing `mdm-link-unstyled` (plain-text look, hover-only underline) plus a `bulk-restore-dest-link` class, with `title="Copy to clipboard"`. Clicking it writes the path via `navigator.clipboard.writeText` and shows a small absolutely-positioned `bulk-restore-copy-popup` ("Copied to clipboard") that fades out after ~1.8s. Styles live in `style_bulk_restore_form.css` (component-scoped, so no `common.css` changelog entry).
 
 - (2026-12-07) **Diff settings moved into `config['settings']['diff']`.**

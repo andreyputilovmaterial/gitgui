@@ -3,3 +3,8 @@
 .mdm-git-gui-filesview {
     position: relative;
 }
+
+/* The leading description sits flush against the pane's top padding. */
+.mdm-git-gui-filesview .description {
+    margin-top: 0;
+}

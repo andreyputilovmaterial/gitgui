@@ -13,7 +13,9 @@
 .mdm-ui-tabbed-panes-inner {
   display: block;
   position: relative;
-  padding: 14px;
+  /* Top padding is one modular indent step (--mdm-space = 30px), so the pane's
+     first content line clears the tab bar; sides/bottom keep the legacy 14px. */
+  padding: var(--mdm-space) 14px 14px;
   transition: all 600ms ease;
 }
 .mdm-ui-tabbed-panes-head {

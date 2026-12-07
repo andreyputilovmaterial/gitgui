@@ -1,6 +1,7 @@
 
 
 import { ref, computed, watch } from 'vue';
+import { useRouter } from 'vue-router';
 
 
 import { makeFetchResponseErrorMessage, } from '../../common_defs/helper_functions.js';
@@ -26,22 +27,38 @@ const View = {
 <div class="mdm-git-gui-historydiff">
   <p class="description">Compare revisions {{ hashLeft }} and {{ hashRight }}</p>
   <div class="mdm-git-gui-historydiff-revision-info">
-    <div class="revision revision-left">
-      <div class="revision-title">Left</div>
-      <div class="revision-fields">
-        <div class="revision-field revision-field-hash"><span class="label">Hash: </span><component-format-hash v-if="leftRevision.isLocal" :hash="leftRevision.label" :highlight="'full'" /><component-format-hash v-else :hash="leftRevision.hash" :highlight="'auto'" /></div>
-        <div v-if="hasText(leftRevision.author)" class="revision-field revision-field-author"><span class="label">Author: </span><span class="value">{{ leftRevision.author }}</span></div>
-        <div v-if="hasText(leftRevision.timestamp)" class="revision-field revision-field-timestamp"><span class="label">Date/time: </span><component-format-datetime :dt="leftRevision.timestamp" /></div>
-        <div v-if="hasText(leftRevision.message)" class="revision-field revision-field-message"><span class="label">Commit message: </span><span class="value">{{ leftRevision.message }}</span></div>
+    <div class="revision-column revision-column-left">
+      <a
+        class="revision-nav revision-nav-prev"
+        :class="{ 'is-hidden': !prevHash }"
+        href="#!"
+        @click.prevent="goComparePrev"
+      ><i class="ri-arrow-left-long-line" aria-hidden="true"></i> compare with prev</a>
+      <div class="revision revision-left">
+        <div class="revision-title">Left</div>
+        <div class="revision-fields">
+          <div class="revision-field revision-field-hash"><span class="label">Hash: </span><component-format-hash v-if="leftRevision.isLocal" :hash="leftRevision.label" :highlight="'full'" /><component-format-hash v-else :hash="leftRevision.hash" :highlight="'auto'" /></div>
+          <div v-if="hasText(leftRevision.author)" class="revision-field revision-field-author"><span class="label">Author: </span><span class="value">{{ leftRevision.author }}</span></div>
+          <div v-if="hasText(leftRevision.timestamp)" class="revision-field revision-field-timestamp"><span class="label">Date/time: </span><component-format-datetime :dt="leftRevision.timestamp" /></div>
+          <div v-if="hasText(leftRevision.message)" class="revision-field revision-field-message"><span class="label">Commit message: </span><span class="value">{{ leftRevision.message }}</span></div>
+        </div>
       </div>
     </div>
-    <div class="revision revision-right">
-      <div class="revision-title">Right</div>
-      <div class="revision-fields">
-        <div class="revision-field revision-field-hash"><span class="label">Hash: </span><component-format-hash v-if="rightRevision.isLocal" :hash="rightRevision.label" :highlight="'full'" /><component-format-hash v-else :hash="rightRevision.hash" :highlight="'auto'" /></div>
-        <div v-if="hasText(rightRevision.author)" class="revision-field revision-field-author"><span class="label">Author: </span><span class="value">{{ rightRevision.author }}</span></div>
-        <div v-if="hasText(rightRevision.timestamp)" class="revision-field revision-field-timestamp"><span class="label">Date/time: </span><component-format-datetime :dt="rightRevision.timestamp" /></div>
-        <div v-if="hasText(rightRevision.message)" class="revision-field revision-field-message"><span class="label">Commit message: </span><span class="value">{{ rightRevision.message }}</span></div>
+    <div class="revision-column revision-column-right">
+      <a
+        class="revision-nav revision-nav-next"
+        :class="{ 'is-hidden': !nextHash }"
+        href="#!"
+        @click.prevent="goCompareNext"
+      >Compare with next <i class="ri-arrow-right-long-line" aria-hidden="true"></i></a>
+      <div class="revision revision-right">
+        <div class="revision-title">Right</div>
+        <div class="revision-fields">
+          <div class="revision-field revision-field-hash"><span class="label">Hash: </span><component-format-hash v-if="rightRevision.isLocal" :hash="rightRevision.label" :highlight="'full'" /><component-format-hash v-else :hash="rightRevision.hash" :highlight="'auto'" /></div>
+          <div v-if="hasText(rightRevision.author)" class="revision-field revision-field-author"><span class="label">Author: </span><span class="value">{{ rightRevision.author }}</span></div>
+          <div v-if="hasText(rightRevision.timestamp)" class="revision-field revision-field-timestamp"><span class="label">Date/time: </span><component-format-datetime :dt="rightRevision.timestamp" /></div>
+          <div v-if="hasText(rightRevision.message)" class="revision-field revision-field-message"><span class="label">Commit message: </span><span class="value">{{ rightRevision.message }}</span></div>
+        </div>
       </div>
     </div>
   </div>
@@ -98,6 +115,8 @@ const View = {
   },
   setup(props) {
 
+    const router = useRouter();
+
     const error = ref('');
     const changedFiles = ref(null);
     const diffStatLines = ref([]);
@@ -105,15 +124,19 @@ const View = {
       diffStatLines.value.map(line => splitStatLineForColoring(line))
     );
 
+    // Newest-first list of { hash, author, message, timestamp } from git log.
+    const history = computed(() =>
+      Array.isArray(props.repoStatus?.historyData?.history)
+        ? props.repoStatus.historyData.history
+        : []
+    );
+
     const getRevisionInfo = hash => {
       if (hash === 'worktree')
         return { hash, label: 'Worktree', author: null, message: null, timestamp: null, isLocal: true };
       if (hash === 'index')
         return { hash, label: 'Index', author: null, message: null, timestamp: null, isLocal: true };
-      const history = Array.isArray(props.repoStatus?.historyData?.history)
-        ? props.repoStatus.historyData.history
-        : [];
-      const found = history.find(h => h && h.hash === hash);
+      const found = history.value.find(h => h && h.hash === hash);
       return found
         ? { ...found, label: hash, isLocal: false }
         : { hash, label: hash, author: null, message: null, timestamp: null, isLocal: false };
@@ -121,6 +144,30 @@ const View = {
 
     const leftRevision = computed(() => getRevisionInfo(props.hashLeft));
     const rightRevision = computed(() => getRevisionInfo(props.hashRight));
+
+    // "previous" = the revision just older than the left one (next entry in the
+    // newest-first list); "next" = the revision just newer than the right one.
+    const prevHash = computed(() => {
+      const list = history.value;
+      const idx = list.findIndex(h => h && h.hash === props.hashLeft);
+      if (idx < 0 || idx >= list.length - 1) return null;
+      return list[idx + 1].hash;
+    });
+    const nextHash = computed(() => {
+      const list = history.value;
+      const idx = list.findIndex(h => h && h.hash === props.hashRight);
+      if (idx <= 0) return null;
+      return list[idx - 1].hash;
+    });
+
+    const goComparePrev = () => {
+      if (!prevHash.value) return;
+      router.push({ name: 'history-compare', params: { hash1: prevHash.value, hash2: props.hashLeft } });
+    };
+    const goCompareNext = () => {
+      if (!nextHash.value) return;
+      router.push({ name: 'history-compare', params: { hash1: props.hashRight, hash2: nextHash.value } });
+    };
 
     const hasText = value => value !== null && value !== undefined && `${value}`.trim().length > 0;
 
@@ -201,6 +248,10 @@ const View = {
       diffStatSegments,
       leftRevision,
       rightRevision,
+      prevHash,
+      nextHash,
+      goComparePrev,
+      goCompareNext,
       hasText,
     };
   },

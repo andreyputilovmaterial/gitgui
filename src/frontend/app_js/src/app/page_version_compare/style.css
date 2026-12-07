@@ -26,6 +26,28 @@
   margin: 0 0 var(--mdm-space-0-25x);
 }
 
+/* "compare with prev / next" links above each revision banner. The link is
+   always rendered so a missing prev/next keeps its slot reserved (visibility
+   hidden) and the two banners never jump. */
+.mdm-git-gui-historydiff-revision-info .revision-nav {
+  display: block;
+  margin-bottom: var(--mdm-space-0-25x);
+  color: #666;
+  text-decoration: none;
+  cursor: pointer;
+  outline: none;
+  transition: color var(--mdm-transition);
+}
+
+.mdm-git-gui-historydiff-revision-info .revision-nav:hover,
+.mdm-git-gui-historydiff-revision-info .revision-nav:focus {
+  color: var(--mdm-color-link);
+}
+
+.mdm-git-gui-historydiff-revision-info .revision-nav.is-hidden {
+  visibility: hidden;
+}
+
 .mdm-git-gui-historydiff-revision-info .revision-field {
   padding: 3px 0;
   overflow-wrap: anywhere;

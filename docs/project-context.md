@@ -474,6 +474,15 @@ requirements are met.
 - The block stacks on narrow widths and goes `1fr 1fr` at
   `@container (min-width: 700px)`; the root `.mdm-git-gui-historydiff` gained
   `container-type: inline-size` to provide that container query.
+- Each banner is wrapped in a `.revision-column` with a prev/next navigation
+  link *above* it: the left banner gets "<i class="ri-arrow-left-long-line"></i>
+  compare with prev" (navigates to `cmp/prev/left`), the right banner gets
+  "Compare with next <i class="ri-arrow-right-long-line"></i>" (navigates to
+  `cmp/right/next`). `prev` is the revision just older than the left hash, `next`
+  is the revision just newer than the right hash, both read from the newest-first
+  `repoStatus.historyData.history`. The links are always rendered and only
+  `visibility: hidden` when there is no prev/next (or the hash is `worktree`/
+  `index`), so the reserved slot keeps the layout from jumping between pages.
 - A `git diff --stat`-style block (`.mdm-git-gui-historydiff-stat`) sits between
   the commit-summary banners and the records filter. It is produced with **no
   extra git call**: the existing `git diff` was changed from
@@ -641,6 +650,17 @@ requirements are met.
 ## History
 
 Decisions and events with ongoing relevance, newest first.
+
+- (2026-12-07) **Compare page: prev/next navigation links above each banner.**
+  `page_version_compare` now wraps each `Left`/`Right` banner in a
+  `.revision-column` and shows a "compare with prev" link above the left banner
+  and a "Compare with next" link above the right banner. `prevHash` is the
+  revision just older than `hashLeft` and `nextHash` the revision just newer
+  than `hashRight` (from the newest-first `repoStatus.historyData.history`, so no
+  extra git call). The links `router.push({ name: 'history-compare', params })`;
+  when there is no prev/next (including `worktree`/`index`), the link stays
+  rendered but `visibility: hidden` so the slot is reserved and the layout never
+  jumps. Covered by new tests in `page_version_compare/index.test.js`.
 
 - (2026-12-07) **Reorganized the HTML page renderers into a package.** The single
   `src/frontend/endpoints_html_paths.py` module is now the

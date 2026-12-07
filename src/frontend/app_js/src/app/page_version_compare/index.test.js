@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
+import { createRouter, createMemoryHistory } from 'vue-router';
 
 import View from './index.js';
 
@@ -28,6 +29,59 @@ function makeRepoActions() {
   };
 }
 
+function stubFetchOk() {
+  vi.stubGlobal('fetch', vi.fn(async () => ({
+    ok: true,
+    arrayBuffer: async () => new Uint8Array([]).buffer,
+  })));
+}
+
+const Dummy = { render: () => null };
+
+function makeRouter() {
+  return createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      {
+        path: '/',
+        component: Dummy,
+        children: [
+          {
+            path: 'history',
+            component: Dummy,
+            children: [
+              { path: 'cmp/:hash1/:hash2', name: 'history-compare', component: Dummy },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+}
+
+async function waitForRoute(router, name) {
+  for (let i = 0; i < 20; i += 1) {
+    if (router.currentRoute.value.name === name) return;
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
+  throw new Error(`route did not reach "${name}" (stayed at "${router.currentRoute.value.name}")`);
+}
+
+function makeMountOptions(props, router) {
+  return {
+    props,
+    global: {
+      plugins: [router],
+      stubs: {
+        'component-filter-records-form': true,
+        'component-format-hash': true,
+        'component-format-datetime': true,
+        'diff-record': true,
+      },
+    },
+  };
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -45,18 +99,9 @@ describe('page_version_compare', () => {
 
     const repoActions = makeRepoActions();
     const repoStatus = { historyData: { history: [], head: null } };
+    const router = makeRouter();
 
-    const wrapper = mount(View, {
-      props: { hashLeft: 'aaa', hashRight: 'bbb', repoStatus, repoActions },
-      global: {
-        stubs: {
-          'component-filter-records-form': true,
-          'component-format-hash': true,
-          'component-format-datetime': true,
-          'diff-record': true,
-        },
-      },
-    });
+    const wrapper = mount(View, makeMountOptions({ hashLeft: 'aaa', hashRight: 'bbb', repoStatus, repoActions }, router));
     await flushPromises();
 
     expect(repoActions.executeGitBinaryCommand).toHaveBeenCalledTimes(1);
@@ -88,18 +133,9 @@ describe('page_version_compare', () => {
 
     const repoActions = makeRepoActions();
     const repoStatus = { historyData: { history: [], head: null } };
+    const router = makeRouter();
 
-    const wrapper = mount(View, {
-      props: { hashLeft: 'aaa', hashRight: 'bbb', repoStatus, repoActions },
-      global: {
-        stubs: {
-          'component-filter-records-form': true,
-          'component-format-hash': true,
-          'component-format-datetime': true,
-          'diff-record': true,
-        },
-      },
-    });
+    const wrapper = mount(View, makeMountOptions({ hashLeft: 'aaa', hashRight: 'bbb', repoStatus, repoActions }, router));
     await flushPromises();
 
     const statBlock = wrapper.find('.mdm-git-gui-historydiff-stat');
@@ -112,4 +148,80 @@ describe('page_version_compare', () => {
     expect(addSpans.length).toBeGreaterThan(0);
     expect(delSpans.length).toBeGreaterThan(0);
   });
+  describe('prev/next compare links', () => {
+    // history is newest-first: A (newest) -> B -> C -> D (oldest)
+    const history = [
+      { hash: 'A' },
+      { hash: 'B' },
+      { hash: 'C' },
+      { hash: 'D' },
+    ];
+
+    it('navigates from the left "compare with prev" link to the previous revision', async () => {
+      stubFetchOk();
+      const repoActions = makeRepoActions();
+      const repoStatus = { historyData: { history, head: 'A' } };
+      const router = makeRouter();
+
+      const wrapper = mount(View, makeMountOptions({ hashLeft: 'B', hashRight: 'D', repoStatus, repoActions }, router));
+      await flushPromises();
+
+      const prevLink = wrapper.find('.revision-nav-prev');
+      expect(prevLink.exists()).toBe(true);
+      expect(prevLink.classes()).not.toContain('is-hidden');
+
+      await prevLink.trigger('click');
+      await waitForRoute(router, 'history-compare');
+      expect(router.currentRoute.value.params).toEqual({ hash1: 'C', hash2: 'B' });
+    });
+
+    it('navigates from the right "Compare with next" link to the next revision', async () => {
+      stubFetchOk();
+      const repoActions = makeRepoActions();
+      const repoStatus = { historyData: { history, head: 'A' } };
+      const router = makeRouter();
+
+      const wrapper = mount(View, makeMountOptions({ hashLeft: 'B', hashRight: 'D', repoStatus, repoActions }, router));
+      await flushPromises();
+
+      const nextLink = wrapper.find('.revision-nav-next');
+      expect(nextLink.exists()).toBe(true);
+      expect(nextLink.classes()).not.toContain('is-hidden');
+
+      await nextLink.trigger('click');
+      await waitForRoute(router, 'history-compare');
+      expect(router.currentRoute.value.params).toEqual({ hash1: 'D', hash2: 'C' });
+    });
+
+    it('reserves the prev-link slot (hidden) when there is no previous revision', async () => {
+      stubFetchOk();
+      const repoActions = makeRepoActions();
+      const repoStatus = { historyData: { history, head: 'A' } };
+      const router = makeRouter();
+
+      // D is the oldest revision, so the left side has no previous revision.
+      const wrapper = mount(View, makeMountOptions({ hashLeft: 'D', hashRight: 'C', repoStatus, repoActions }, router));
+      await flushPromises();
+
+      const prevLink = wrapper.find('.revision-nav-prev');
+      expect(prevLink.exists()).toBe(true);
+      expect(prevLink.classes()).toContain('is-hidden');
+    });
+
+    it('reserves the next-link slot (hidden) when there is no next revision', async () => {
+      stubFetchOk();
+      const repoActions = makeRepoActions();
+      const repoStatus = { historyData: { history, head: 'A' } };
+      const router = makeRouter();
+
+      // A is the newest revision, so the right side has no next revision.
+      const wrapper = mount(View, makeMountOptions({ hashLeft: 'B', hashRight: 'A', repoStatus, repoActions }, router));
+      await flushPromises();
+
+      const nextLink = wrapper.find('.revision-nav-next');
+      expect(nextLink.exists()).toBe(true);
+      expect(nextLink.classes()).toContain('is-hidden');
+    });
+  });
+
 });

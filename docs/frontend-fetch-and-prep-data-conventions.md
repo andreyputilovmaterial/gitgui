@@ -94,9 +94,19 @@ and can be re-fetched. The processor is chosen via the shared
 `component-textconv-processor-select` control (default `auto`, plus the registered
 types from `config.info.textconv_processors`); Replay re-runs the fetch, and after
 a fetch the dropdown reflects the processor actually used (`headersRecognized.type`).
+Once a real processor is reflected into the dropdown, the `auto` option is hidden
+(it only remains as a fallback when the header value is not a recognized type).
 Callers open it with `{ resourcepath, onDownload }` — they no longer pre-fetch and
 shape the content. Download remains an `onDownload` callback (UI), built by the
 caller.
+
+The same `component-textconv-processor-select` control appears in each per-file
+diff record of the revision-compare view (`page_version_compare/component_record.js`).
+Each side reports its resolved `type` header; the record reflects that value back
+into the dropdown once both content fetches resolve — a single blob side (added /
+deleted / type-changed) contributes its own type, and two blob sides contribute it
+only when they agree (otherwise the dropdown stays `auto`, which is also the correct
+re-run mode). Replay re-fetches both sides and recomputes the diff.
 
 ## "When" to replay (out of scope here)
 

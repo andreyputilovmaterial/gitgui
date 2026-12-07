@@ -683,6 +683,17 @@ requirements are met.
 
 Decisions and events with ongoing relevance, newest first.
 
+- (2026-12-07) **Textconv dropdown now shows the real processor and hides `auto`**
+  once the fetched headers identify one. `select_textconv_processor` no longer
+  always renders an `auto` option: it renders `auto` only while `modelValue` is
+  empty or not a recognized processor key (the recognized value is shown instead).
+  The revision-compare per-file diff record (`component_record.js`) now also
+  reflects the actually-used processor back into the dropdown (it previously kept
+  `auto`): it records each side's `headersRecognized.type` and commits a value when
+  a single blob side exists (added/deleted/type-changed) or when both blob sides
+  agree (differing pairs stay `auto`, which is also the correct re-run mode).
+  Replay resets the recorded types so a fresh run recomputes the selection.
+
 - (2026-12-07) **Textconv processor is selectable + replayable in the UI.** The
   backend now exposes the registered processor type keys via
   `config['info']['textconv_processors']` (new `list_textconv_processor_types()`

@@ -10,6 +10,19 @@ describe('select_textconv_processor', () => {
     expect(options).toEqual(['', 'text', 'binary', 'mdd']);
   });
 
+  it('hides the "auto" option once a recognized processor is selected', () => {
+    const wrapper = mount(Component, { props: { modelValue: 'text', processors: ['text', 'binary'] } });
+    const options = wrapper.findAll('option').map(o => o.element.value);
+    expect(options).toEqual(['text', 'binary']);
+  });
+
+  it('falls back to showing "auto" for an unrecognized value', () => {
+    const wrapper = mount(Component, { props: { modelValue: 'unknown', processors: ['text', 'binary'] } });
+    const options = wrapper.findAll('option').map(o => o.element.value);
+    expect(options).toEqual(['', 'text', 'binary']);
+    expect(wrapper.find('select').element.value).toBe('');
+  });
+
   it('emits update:modelValue when the select changes', async () => {
     const wrapper = mount(Component, { props: { processors: ['text'] } });
     await wrapper.find('select').setValue('text');

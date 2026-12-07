@@ -155,8 +155,14 @@ const Record = {
     const processorSelection = ref('');
     const reloadKey = ref(0);
     const processors = computed(() => props.repoStatus?.config?.info?.textconv_processors || []);
+    // The recognized processor type reported by each side's textconv headers,
+    // used to reflect the actually-used processor back into the dropdown once the
+    // content arrives. Reset on every replay so a fresh run recomputes it.
+    const recognizedTypes = { left: undefined, right: undefined };
 
     const replay = () => {
+      recognizedTypes.left = undefined;
+      recognizedTypes.right = undefined;
       reloadKey.value = reloadKey.value + 1;
     };
 
@@ -179,7 +185,40 @@ const Record = {
                 return "unknown";
         }
     }
-    
+
+    // Only regular-file sides carry textconv-processable content; the other side
+    // of an add/delete/type-change is "no content" (mode 000000), a symlink or a
+    // gitlink, none of which produce a meaningful `type` header.
+    const leftIsBlob = gitEntryType(props.old_mode) === 'blob';
+    const rightIsBlob = gitEntryType(props.new_mode) === 'blob';
+
+    // Reflect the processor actually used back into the single per-record
+    // dropdown. With two blob sides we only commit when both agree (a differing
+    // pair can only be shown as "auto", which is also the correct re-run mode);
+    // with a single blob side (add/delete/type-change) its type is the value.
+    const reconcileProcessorSelection = () => {
+      const left = recognizedTypes.left;
+      const right = recognizedTypes.right;
+      const hasLeft = !!left && processors.value.includes(left);
+      const hasRight = !!right && processors.value.includes(right);
+      if (leftIsBlob && rightIsBlob) {
+        if (hasLeft && hasRight && left === right)
+          processorSelection.value = left;
+      } else if (leftIsBlob) {
+        if (hasLeft)
+          processorSelection.value = left;
+      } else if (rightIsBlob) {
+        if (hasRight)
+          processorSelection.value = right;
+      }
+    };
+
+    const recordRecognizedProcessor = (side, content) => {
+      const type = content && content.headersRecognized && content.headersRecognized.type;
+      recognizedTypes[side] = type;
+      reconcileProcessorSelection();
+    };
+
     async function getContentsFromBlob(blobid,filemode,filename=null,processor=undefined) {
       const filetype = gitEntryType(filemode);
       if( (filetype==='nocontent') )
@@ -193,7 +232,9 @@ const Record = {
       try{
         error.value = null;
         isBusy.value = true;
-        return await getContentsFromBlob(props.old_oid,props.old_mode,props.old_path||props.path, processorSelection.value);
+        const content = await getContentsFromBlob(props.old_oid,props.old_mode,props.old_path||props.path, processorSelection.value);
+        recordRecognizedProcessor('left', content);
+        return content;
       } catch(e) {
         error.value = e;
         props.repoActions.logError(`Failed when preparing diff results: ${e}`);
@@ -207,7 +248,9 @@ const Record = {
       try {
         error.value = null;
         isBusy.value = true;
-        return await getContentsFromBlob(props.new_oid,props.new_mode,props.new_path||props.path, processorSelection.value);
+        const content = await getContentsFromBlob(props.new_oid,props.new_mode,props.new_path||props.path, processorSelection.value);
+        recordRecognizedProcessor('right', content);
+        return content;
       } catch(e) {
         error.value = e;
         props.repoActions.logError(`Failed when preparing diff results: ${e}`);

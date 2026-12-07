@@ -5,6 +5,7 @@ from .frontend.endpoints import (
     render_page_home,
     render_page_version,
     render_page_about,
+    render_page_component_licenses,
     render_page_help,
     render_page_test,
     renderer_assets,
@@ -16,6 +17,7 @@ from .frontend.endpoints import (
     handle_request_repo_endpoint,
     handle_request_files_endpoint,
     handle_request_filepicker_endpoint,
+    handle_request_component_licenses,
 )
 
 
@@ -25,6 +27,7 @@ endpoints = {
     '/': render_page_home,
     '/version': render_page_version,
     '/about': render_page_about,
+    '/about/component-licenses': render_page_component_licenses,
     '/help': render_page_help,
     '/testpage': render_page_test,
 
@@ -44,4 +47,6 @@ endpoints = {
     re.compile(r'/browse\b(.*)'): handle_request_files_endpoint,
 
     re.compile(r'/componentslib/filepicker\b(.*)'): handle_request_filepicker_endpoint,
+
+    re.compile(r'/component-licenses\b(.*)'): handle_request_component_licenses,
 }

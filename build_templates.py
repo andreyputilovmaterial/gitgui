@@ -485,6 +485,79 @@ def call_bundle_json_program(*argcs,**kwargs):
     # print(f'{script_name}: {STDOUT_COLOR_GREEN}finished at {time_finish} (elapsed {time_finish-time_start}){STDOUT_COLOR_RESET}')
 
 
+def call_bundle_license_files_program(*argcs, **kwargs):
+    """Bundle vendored license files into a generated Python module.
+
+    Reads the component & license registry JSON from stdin, loads each
+    component's ``license_local`` file from disk, and writes a module that
+    defines a ``<varname>`` list. Each entry is ``{path, url, get_payload}``
+    where ``get_payload`` is a module-level function returning the file's text.
+    The text lives inside the function bodies (via ``repr``), so it is not
+    materialized at import time - only when an endpoint calls ``get_payload()``
+    to actually serve a license.
+    """
+    time_start = datetime.now()
+
+    parser = argparse.ArgumentParser(
+        description='Produce py from license files',
+        prog='build_templates --program bundle-license-files-into-py',
+    )
+    parser.add_argument(
+        '--varname',
+        help='varname',
+        type=str,
+        required=True
+    )
+    args = None
+    try:
+        args = parser.parse_args(*argcs, **kwargs)
+    except SystemExit as e:
+        print(f'{STDOUT_COLOR_RED}Error: Invalid command-line arguments{STDOUT_COLOR_RESET}', file=sys.stderr)
+        raise e
+
+    txt = sys.stdin.buffer.read().decode(encoding='utf-8')
+    data = json.loads(txt)
+    components = data.get('components', []) if isinstance(data, dict) else []
+
+    lines = [
+        '# THIS IS AUTO_GENERATED',
+        f'# updated {time_start}',
+        '',
+    ]
+
+    entries = []
+    for index, comp in enumerate(components):
+        if not isinstance(comp, dict):
+            continue
+        license_local = comp.get('license_local')
+        license_url = comp.get('license_url')
+        if not license_local or not license_url:
+            continue
+        path = Path(f'{license_local}')
+        if not path.is_file():
+            raise FileNotFoundError(
+                f'license file not found for component {comp.get("id")!r}: {license_local}'
+            )
+        content = path.read_bytes().decode(encoding='utf-8')
+        fn_name = f'_license_{index}'
+        lines.append(f'def {fn_name}():')
+        lines.append(f'    return {repr(content)}')
+        lines.append('')
+        entries.append(
+            f"    {{'path': {repr(f'{license_local}')}, 'url': {repr(f'{license_url}')}, 'get_payload': {fn_name}}}"
+        )
+
+    lines.append(f'{args.varname} = [')
+    for i, entry in enumerate(entries):
+        comma = ',' if i < len(entries) - 1 else ''
+        lines.append(entry + comma)
+    lines.append(']')
+    lines.append('')
+
+    result = '\n'.join(lines)
+    sys.stdout.buffer.write(result.encode(encoding='utf-8'))
+
+
 OPTIONAL_DEPENDENCIES_MARKER = 'GITGUI-OPTIONAL-DEPENDENCIES'
 
 
@@ -641,6 +714,7 @@ run_programs = {
     'build': call_build_program,
     'bundle-file-into-py': call_bundle_program,
     'bundle-json-into-py': call_bundle_json_program,
+    'bundle-license-files-into-py': call_bundle_license_files_program,
     'transform-run-script': call_transform_run_script_program,
 }
 

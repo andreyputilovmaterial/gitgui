@@ -11,7 +11,7 @@
       "bundled": "true if the component's code/assets end up inside dist/gitgui_bundle.py or src/frontend/GENERATED/ASSETS.py",
       "scope": "runtime | runtime-optional | build",
       "version": "exact bundled version, or the pip requirement constraint for runtime deps; null when unknown",
-      "authors": "list of {name, role}; role is optional and one of: author, contributor, copyright-holder, designer, maintainer",
+      "authors": "list of {name, role}; role is optional, e.g. author, contributor, copyright-holder, designer, maintainer (optionally qualified, e.g. 'original author', 'maintainer of current version')",
       "homepage": "project homepage URL",
       "source": "canonical source-code repository (for a fork this is the upstream/original repo)",
       "repository": "URL of the repo as vendored in this project, when it differs from source (i.e. a fork)",
@@ -20,12 +20,10 @@
       "license_local": "path to the license text (or the file carrying the license header) inside this repo; null when nothing is vendored",
       "license_local_kind": "full-text | header-only | none",
       "license_remote": "URL of the license text in the upstream repository",
+      "license_url": "URL within this app where the license text is served, e.g. /component-licenses/{id}/LICENSE",
       "note": "free-form note: authorship, fork origin, compliance gaps, branch assumptions"
     },
-    "notes": [
-      "The top-level \"unbundled_dependencies\" array lists pip packages that are NOT shipped in the bundle: they are installed into the user's own environment (requirements.txt = runtime, requirements-dev.txt = build/test, per-processor requirements = optional). Kept as a short reference only; each package ships its own license text in its installed .dist-info, not in this repo.",
-      "Compliance gap: the MIT-licensed frontend assets (vue, vue-router, marked, normalize.css) and DOMPurify are vendored with only a short @license header or no license text at all. For a complete About/licenses page, add their full license texts (see each note)."
-    ],
+    "notes": [],
     "unbundled_dependencies_fields": {
       "id": "stable slug",
       "name": "package name",
@@ -59,6 +57,7 @@
       "license_local": "LICENSE",
       "license_local_kind": "full-text",
       "license_remote": "https://github.com/andreyputilovmaterial/gitgui/blob/main/LICENSE",
+      "license_url": "/component-licenses/gitgui/LICENSE",
       "note": "This application itself."
     },
     {
@@ -83,10 +82,11 @@
       "repository": null,
       "license": "MIT License",
       "license_spdx": "MIT",
-      "license_local": "src/frontend/assets_vendor_libs/vue/vue.esm-browser.js",
-      "license_local_kind": "header-only",
+      "license_local": "src/frontend/assets_vendor_libs/vue/LICENSE",
+      "license_local_kind": "full-text",
       "license_remote": "https://github.com/vuejs/core/blob/main/LICENSE",
-      "note": "Vendored as vue.esm-browser.js (ESM browser build, v3.5.41). Only the @license MIT header is shipped; the full MIT text is NOT vendored - add it for the About/licenses page."
+      "license_url": "/component-licenses/vue/LICENSE",
+      "note": "Vendored as vue.esm-browser.js (ESM browser build, v3.5.41). Full MIT license text vendored at src/frontend/assets_vendor_libs/vue/LICENSE."
     },
     {
       "id": "vue-router",
@@ -110,10 +110,11 @@
       "repository": null,
       "license": "MIT License",
       "license_spdx": "MIT",
-      "license_local": null,
-      "license_local_kind": "none",
+      "license_local": "src/frontend/assets_vendor_libs/vue_router/LICENSE",
+      "license_local_kind": "full-text",
       "license_remote": "https://github.com/vuejs/router/blob/main/LICENSE",
-      "note": "Pre-bundled ESM build of vue-router v5.4.0 (see src/frontend/assets_vendor_libs/vue_router/README.md). No license header/text is vendored - add the MIT text for compliance."
+      "license_url": "/component-licenses/vue-router/LICENSE",
+      "note": "Pre-bundled ESM build of vue-router v5.4.0 (see src/frontend/assets_vendor_libs/vue_router/README.md). Full MIT license text vendored at src/frontend/assets_vendor_libs/vue_router/LICENSE."
     },
     {
       "id": "marked",
@@ -137,10 +138,11 @@
       "repository": null,
       "license": "MIT License",
       "license_spdx": "MIT",
-      "license_local": null,
-      "license_local_kind": "none",
+      "license_local": "src/frontend/assets_vendor_libs/marked.LICENSE",
+      "license_local_kind": "full-text",
       "license_remote": "https://github.com/markedjs/marked/blob/master/LICENSE",
-      "note": "Minified UMD build (marked.umd.min.js) via jsDelivr. The minified file carries no license text - add the MIT text for compliance."
+      "license_url": "/component-licenses/marked/LICENSE",
+      "note": "Minified UMD build (marked.umd.min.js) via jsDelivr. Full MIT license text (incl. the bundled Markdown notice) vendored at src/frontend/assets_vendor_libs/marked.LICENSE."
     },
     {
       "id": "dompurify",
@@ -164,10 +166,11 @@
       "repository": null,
       "license": "Apache License 2.0 or Mozilla Public License 2.0 (dual)",
       "license_spdx": "Apache-2.0 OR MPL-2.0",
-      "license_local": "src/frontend/assets_vendor_libs/purify.min.js",
-      "license_local_kind": "header-only",
+      "license_local": "src/frontend/assets_vendor_libs/dompurify.LICENSE",
+      "license_local_kind": "full-text",
       "license_remote": "https://github.com/cure53/DOMPurify/blob/main/LICENSE",
-      "note": "Vendored as purify.min.js. The header references the dual license but no full text is shipped - add the license text for compliance."
+      "license_url": "/component-licenses/dompurify/LICENSE",
+      "note": "Vendored as purify.min.js. Dual-licensed (Apache-2.0 OR MPL-2.0); both full texts vendored: Apache-2.0 at src/frontend/assets_vendor_libs/dompurify.LICENSE and MPL-2.0 at src/frontend/assets_vendor_libs/dompurify.LICENSE-MPL."
     },
     {
       "id": "ibm-plex-sans",
@@ -194,6 +197,7 @@
       "license_local": "src/frontend/assets_vendor_libs/fonts/ibm-plex-sans/LICENSE.txt",
       "license_local_kind": "full-text",
       "license_remote": "https://github.com/IBM/plex/blob/master/LICENSE.txt",
+      "license_url": "/component-licenses/ibm-plex-sans/LICENSE",
       "note": "Copyright (c) 2017 IBM Corp. with Reserved Font Name 'Plex'. Full license text vendored (also repeated as license.txt in each font-format folder). Version not recorded in the vendored files."
     },
     {
@@ -221,6 +225,7 @@
       "license_local": "src/frontend/assets_vendor_libs/fonts/ibm-plex-mono/LICENSE.txt",
       "license_local_kind": "full-text",
       "license_remote": "https://github.com/IBM/plex/blob/master/LICENSE.txt",
+      "license_url": "/component-licenses/ibm-plex-mono/LICENSE",
       "note": "Copyright (c) 2017 IBM Corp. with Reserved Font Name 'Plex'. Full license text vendored (also repeated as license.txt in each font-format folder). Version not recorded in the vendored files."
     },
     {
@@ -252,6 +257,7 @@
       "license_local": "src/frontend/assets_vendor_libs/fonts/remixicon/LICENSE.txt",
       "license_local_kind": "full-text",
       "license_remote": "https://github.com/Remix-Design/RemixIcon/blob/master/License",
+      "license_url": "/component-licenses/remix-icon/LICENSE",
       "note": "Attribution optional but appreciated ('Icons by Remix Icon (https://remixicon.com)'). Full license text vendored. Note: upstream npm package.json still says Apache-2.0, but the authoritative terms are the shipped License file (v1.0)."
     },
     {
@@ -276,10 +282,11 @@
       "repository": null,
       "license": "MIT License",
       "license_spdx": "MIT",
-      "license_local": null,
-      "license_local_kind": "none",
+      "license_local": "src/frontend/template/templates/normalize.LICENSE",
+      "license_local_kind": "full-text",
       "license_remote": "https://github.com/necolas/normalize.css/blob/master/LICENSE.md",
-      "note": "Minified into src/frontend/template/templates/normalize.css. No license header survives minification - add the MIT text for compliance."
+      "license_url": "/component-licenses/normalize-css/LICENSE",
+      "note": "Minified into src/frontend/template/templates/normalize.css. Full MIT license text vendored at src/frontend/template/templates/normalize.LICENSE."
     },
     {
       "id": "pinliner",
@@ -290,16 +297,16 @@
       "version": "0.2.0",
       "authors": [
         {
+          "name": "Andrey Putilov",
+          "role": "maintainer of current version"
+        },
+        {
           "name": "Gorka Eguileor",
-          "role": "author"
+          "role": "original author"
         },
         {
           "name": "Red Hat, Inc.",
-          "role": "copyright-holder"
-        },
-        {
-          "name": "Andrey Putilov",
-          "role": "maintainer"
+          "role": "original copyright holder"
         }
       ],
       "homepage": "https://github.com/The-city-not-present/pinliner",
@@ -310,6 +317,7 @@
       "license_local": "src_dev_build/lib/pinliner/LICENSE",
       "license_local_kind": "full-text",
       "license_remote": "https://github.com/The-city-not-present/pinliner/blob/master/LICENSE",
+      "license_url": "/component-licenses/pinliner/LICENSE",
       "note": "Fork of Gorka Eguileor's pinliner, fixed for Python 3.12+ (importlib loader) and maintained by Andrey Putilov (this fork). Not bundled into gitgui_bundle.py; it is the build tool that produces the bundle. Copyright 2015 Red Hat, Inc."
     },
     {
@@ -337,6 +345,7 @@
       "license_local": "src/frontend/app_js/src/lib/myers-diff/LICENSE",
       "license_local_kind": "full-text",
       "license_remote": "https://github.com/The-city-not-present/myers-diff/blob/master/LICENSE",
+      "license_url": "/component-licenses/myers-diff/LICENSE",
       "note": "Fork of Jamie Peabody's myers-diff (longest-common-subsequence diff), maintained by Andrey Putilov (this fork). Bundled into the frontend app.js."
     },
     {
@@ -360,6 +369,7 @@
       "license_local": "src/webserver_engine/webserve/LICENSE",
       "license_local_kind": "full-text",
       "license_remote": "https://github.com/The-city-not-present/webserve/blob/main/LICENSE",
+      "license_url": "/component-licenses/webserve/LICENSE",
       "note": "Self-written HTTP server (no Flask/Django). Submodule under src/webserver_engine/webserve."
     },
     {
@@ -383,6 +393,7 @@
       "license_local": "src/lib/webinput/LICENSE",
       "license_local_kind": "full-text",
       "license_remote": "https://github.com/The-city-not-present/webinput/blob/main/LICENSE",
+      "license_url": "/component-licenses/webinput/LICENSE",
       "note": "Self-written. Submodule under src/lib/webinput."
     },
     {
@@ -406,6 +417,7 @@
       "license_local": "src/lib/webinput/src/lib/qre/LICENSE",
       "license_local_kind": "full-text",
       "license_remote": "https://github.com/The-city-not-present/questionnaire/blob/main/LICENSE",
+      "license_url": "/component-licenses/questionnaire/LICENSE",
       "note": "Nested submodule of webinput (src/lib/webinput/src/lib/qre)."
     },
     {
@@ -429,6 +441,7 @@
       "license_local": "src/lib/webinput/src/lib/qre/src/lib/translatable/LICENSE",
       "license_local_kind": "full-text",
       "license_remote": "https://github.com/The-city-not-present/py_translatable_text_class/blob/main/LICENSE",
+      "license_url": "/component-licenses/py_translatable_text_class/LICENSE",
       "note": "Nested submodule of questionnaire (qre)."
     },
     {
@@ -452,6 +465,7 @@
       "license_local": "src/frontend/bundler_engine/lib/py_js_bundler/LICENSE",
       "license_local_kind": "full-text",
       "license_remote": "https://github.com/The-city-not-present/py_js_bundler/blob/main/LICENSE",
+      "license_url": "/component-licenses/py_js_bundler/LICENSE",
       "note": "Self-written JS bundler used at build time (no Node). Lives under src/ so it is also inlined by pinliner, but it is only used to produce GENERATED/app.js."
     }
   ],

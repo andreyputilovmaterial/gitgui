@@ -51,6 +51,18 @@ from .GENERATED.HELP import _HELP_MSG as help_md
 from .GENERATED.SOFTWARE_LICENSES import _SOFTWARE_LICENSES as software_licenses
 from .GENERATED.CONFIG import GITIGNORE_PRESETS as gitignore_presets
 from .helper_utilities import prettyprint_config, make_hash, is_in_pinliner, assess_python_ver
+
+# The vendored license file payloads are bundled as a GENERATED module with one
+# lazy getter function per file (build_templates.py --program
+# bundle-license-files-into-py). Import best-effort in dev (a fresh checkout
+# without a build still runs), but required inside the pinliner bundle.
+try:
+    from .GENERATED.SOFTWARE_LICENSES_FILES import _SOFTWARE_LICENSES_FILES as software_licenses_files
+except ImportError:
+    if is_in_pinliner():
+        raise
+    software_licenses_files = []
+
 from .helper_webserve_logging import WebserveLogger
 from .helper_backend_port import _resolve_port, PORT_START_WITH
 from .get_app_home_dir import get_app_home_dir
@@ -196,6 +208,7 @@ def main(*argcs,**kwargs):
             'textconv_from_data': textconv_from_data,
             'textconv_from_stream': textconv_from_stream,
             'output_postprocessors': output_postprocessors,
+            'get_software_licenses': lambda: software_licenses_files,
         },
     }
 

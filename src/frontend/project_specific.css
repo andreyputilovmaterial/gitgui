@@ -174,4 +174,65 @@ h1 {
 }
 
 
+/* Component & license registry listing (About page and /about/component-licenses).
+   Compact "technical listing": modest heading sizes, tight spacing, small indents. */
+.gitgui-licenses {
+  font-size: 14px;
+  line-height: 1.35;
+  color: #222;
+  max-width: 72em;
+}
+.gitgui-licenses .gitgui-lic-meta {
+  margin: 0 0 4px;
+  color: #777;
+  font-size: 12px;
+}
+.gitgui-licenses h2 {
+  font-size: 15px;
+  font-weight: 600;
+  color: #222;
+  margin: 18px 0 6px;
+  padding: 0 0 3px;
+  border-bottom: 1px solid #ddd;
+}
+.gitgui-licenses h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111;
+  margin: 12px 0 2px;
+  padding: 0;
+}
+.gitgui-licenses .gitgui-lic-ident {
+  font-weight: 400;
+  color: #777;
+}
+.gitgui-licenses dl {
+  margin: 0 0 2px 10px;
+}
+.gitgui-licenses dt {
+  font-size: 11px;
+  color: #777;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 5px 0 0;
+}
+.gitgui-licenses dd {
+  margin: 0 0 2px;
+  overflow-wrap: anywhere;
+}
+.gitgui-licenses ul.gitgui-lic-notes {
+  margin: 0 0 2px 10px;
+  padding-left: 18px;
+}
+.gitgui-licenses a,
+.gitgui-licenses a:link,
+.gitgui-licenses a:visited {
+  color: var(--mdm-color-link);
+  text-decoration: none;
+}
+.gitgui-licenses a:hover {
+  text-decoration: underline;
+}
+
+
 

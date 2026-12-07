@@ -3,6 +3,7 @@ from .endpoints_html_paths import (
     render_page_home,
     render_page_version,
     render_page_about,
+    render_page_component_licenses,
     render_page_help,
     render_page_test,
 )
@@ -28,4 +29,7 @@ from .endpoints_componentslib.endpoints_filepicker_path import (
 )
 from .endpoints_textconv_path import (
     handle_textconv_request,
+)
+from .endpoints_component_licenses_path import (
+    handle_request_component_licenses,
 )

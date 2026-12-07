@@ -78,6 +78,8 @@ echo -
 
 echo "And software licenses in src/GENERATED"
 cat components-licenses.json | "$pythonexecutable" build_templates.py --program bundle-json-into-py --varname _SOFTWARE_LICENSES > src/GENERATED/SOFTWARE_LICENSES.py
+echo "And software license files in src/GENERATED"
+cat components-licenses.json | "$pythonexecutable" build_templates.py --program bundle-license-files-into-py --varname _SOFTWARE_LICENSES_FILES > src/GENERATED/SOFTWARE_LICENSES_FILES.py
 echo "done"
 echo -
 echo -

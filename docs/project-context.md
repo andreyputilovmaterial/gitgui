@@ -136,7 +136,8 @@ requirements are met.
   `bundled`, `scope`, `version`, `authors[]` (`{name, role}`), `homepage`,
   `source`, `repository` (only for forks, = the fork URL), `license`,
   `license_spdx`, `license_local` (path in repo), `license_local_kind`
-  (`full-text | header-only | none`), `license_remote`, `note`.
+  (`full-text | header-only | none`), `license_remote`, `license_url`
+  (app-served URL, e.g. `/component-licenses/{id}/LICENSE`), `note`.
 - `components` holds 16 shipped/maintained entries (self-authored submodules +
   vendored frontend assets + the two forks). A separate short
   `unbundled_dependencies` array lists the 12 pip packages that are NOT in the
@@ -147,19 +148,22 @@ requirements are met.
 - Self-authored (author = Andrey Putilov / The-city-not-present): `gitgui`
   (the app itself), `webserve`, `webinput`, `questionnaire` (qre),
   `py_translatable_text_class`, `py_js_bundler`. All Apache-2.0.
-- Forks (upstream author + Andrey Putilov as `maintainer`): `pinliner` (Gorka
-  Eguileor, Copyright Red Hat 2015; build tool, NOT bundled) and `myers-diff`
-  (Jamie Peabody; bundled). Both Apache-2.0. Andrey is listed as maintainer
-  because the forks live in his cloned repos, have significant changes, and he
-  takes responsibility for them.
+- Forks: `pinliner` (Gorka Eguileor, Copyright Red Hat 2015; build tool, NOT
+  bundled) and `myers-diff` (Jamie Peabody; bundled). Both Apache-2.0.
+  `pinliner` credits now lead with Andrey Putilov
+  (`maintainer of current version`), then Gorka Eguileor (`original author`),
+  then Red Hat, Inc. (`original copyright holder`) — that fork survived real
+  transformations (fixed for Python 3.12+ importlib loader). `myers-diff` keeps
+  the upstream author first: its fork only reformatted the input shape / import
+  style, with no substantial changes.
 - Vendored third-party frontend: `vue` 3.5.41, `vue-router` 5.4.0, `marked`
   18.0.9, `dompurify` 3.4.11, `ibm-plex-sans`, `ibm-plex-mono`, `remix-icon`
   4.9.0, `normalize-css`.
-- **Compliance gap (recorded in the JSON notes):** `vue`, `vue-router`, `marked`
-  and `normalize-css` (MIT) and `dompurify` (Apache-2.0 OR MPL-2.0) are vendored
-  with only a short `@license` header — or, for vue-router/marked/normalize.css,
-  no license text at all. The fonts and Remix Icon ship full license texts. To
-  make the About page complete, vendor the missing MIT / DOMPurify license texts.
+- Vendored third-party frontend now ships **full license texts** for every
+  library (MIT for `vue`/`vue-router`/`marked`/`normalize.css`; Apache-2.0 +
+  MPL-2.0 for `dompurify`), stored next to each asset and recorded via
+  `license_local`/`license_local_kind: full-text`. The earlier compliance gap
+  (header-only or no text) is resolved.
 - The JSON is bundled at build time into `src/GENERATED/SOFTWARE_LICENSES.py`:
   `build.sh` pipes `components-licenses.json` through
   `build_templates.py --program bundle-json-into-py --varname _SOFTWARE_LICENSES`,
@@ -168,6 +172,27 @@ requirements are met.
   parse it at runtime" approach). `main_gitgui_program.py` imports
   `_SOFTWARE_LICENSES` directly as `software_licenses` (a structured `dict`) and
   exposes it on the config object under `software_licenses`.
+- The registry is rendered to HTML by `src/frontend/endpoints_html_paths.py`:
+  `render_component_licenses_html()` builds a compact technical listing (h2
+  "Components", h3 per entry, a `<dl>` of `gitgui-lic-*` field rows) from
+  `config['software_licenses']`. The `unbundled_dependencies` array is not
+  rendered (those pip packages aren't shipped with the app). It is served at
+  the new `/about/component-licenses` route and appended to the `/about` page.
+  Listing styles live in `src/frontend/project_specific.css` under
+  `.gitgui-licenses` (compact heading sizes, small indents). The "License file"
+  value links to the `license_url` field (now in `components-licenses.json`,
+  `/component-licenses/{id}/LICENSE`) with `target="_blank"`.
+- The license file *contents* are bundled separately at build time into
+  `src/GENERATED/SOFTWARE_LICENSES_FILES.py` via
+  `build_templates.py --program bundle-license-files-into-py --varname
+  _SOFTWARE_LICENSES_FILES`. It defines `_SOFTWARE_LICENSES_FILES`, a list of
+  `{path, url, get_payload}` where `get_payload` is a module-level function
+  whose body holds the file text (via `repr`) — so the text is not materialized
+  at import time. `main_gitgui_program.py` imports it best-effort (required in
+  the bundle) and exposes `config['iface']['get_software_licenses']` (a getter,
+  so the payloads are never serialized into `/config`). The new endpoint
+  `/component-licenses/<id>/LICENSE`
+  (`src/frontend/endpoints_component_licenses_path.py`) serves that text.
 - `src/GENERATED/HELP.py`'s embedded variable was renamed `_MD` → `_HELP_MSG`
   (via `build.sh --varname`, plus the imports in `main_gitgui_program.py` and
   `main_print_help.py`).
@@ -616,6 +641,41 @@ requirements are met.
 ## History
 
 Decisions and events with ongoing relevance, newest first.
+
+- (2026-12-07) **License texts now served from the bundle at
+  `/component-licenses/<id>/LICENSE`.** Added
+  `build_templates.py --program bundle-license-files-into-py` (reads
+  `components-licenses.json`, loads each `license_local` file, writes
+  `src/GENERATED/SOFTWARE_LICENSES_FILES.py` with a `_SOFTWARE_LICENSES_FILES`
+  list of `{path, url, get_payload}`; the payload is a lazy per-file function
+  whose body holds the `repr`'d text). `build.sh` runs it.
+  `main_gitgui_program.py` imports it best-effort (required when
+  `is_in_pinliner()`) and exposes `config['iface']['get_software_licenses']` (a
+  getter, so payloads aren't serialized into `/config`). New endpoint
+  `src/frontend/endpoints_component_licenses_path.py` serves the text
+  (200 text/plain; 404 unknown; 405 non-GET/HEAD).
+
+- (2026-12-07) **New `/about/component-licenses` page; About page now lists
+  licenses.** `src/frontend/endpoints_html_paths.py` gained
+  `render_component_licenses_html()` (renders `config['software_licenses']` as a
+  compact technical listing: h2 "Components", h3 per entry, a `<dl>` of
+  `gitgui-lic-*` field rows) and
+  `render_page_component_licenses()`; `render_page_about` now appends the same
+  listing as a second section. Route registered in `src/frontend/endpoints.py` +
+  `src/endpoints.py` (`/about/component-licenses`). Styles scoped under
+  `.gitgui-licenses` in `src/frontend/project_specific.css` (modest heading
+  sizes, small indents).
+
+- (2026-12-07) **Vendored the missing third-party license texts (compliance gap
+  closed).** Downloaded and committed full license texts for the five vendored
+  frontend assets that previously had only a short `@license` header or none:
+  `vue` (`vue/LICENSE`), `vue-router` (`vue_router/LICENSE`), `marked`
+  (`marked.LICENSE`, incl. the bundled Markdown notice) and `normalize.css`
+  (`template/templates/normalize.LICENSE`) under MIT, plus `dompurify`
+  (`dompurify.LICENSE` = Apache-2.0 and `dompurify.LICENSE-MPL` = MPL-2.0,
+  dual). Updated `components-licenses.json`: `license_local`/`license_local_kind`
+  now point at the full texts (`full-text`), the five notes were rewritten, and
+  the compliance-gap note in `meta.notes` was removed.
 
 - (2026-12-07) **Unified the pane top spacing.** `.mdm-ui-tabbed-panes-inner`
   top padding doubled from 14px to one modular indent step

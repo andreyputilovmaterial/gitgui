@@ -1,6 +1,6 @@
 import { ref, computed } from 'vue';
 
-// A minimal, uniform wrapper around one fetch-and-prepare operation (`run`).
+// A minimal, uniform wrapper around one load-and-prepare operation (`run`).
 //
 // It owns nothing about *how* run obtains its data — run may be a single
 // `fetch()`, a streamed `cat-file | textconv` pipe with several promises, or
@@ -8,21 +8,21 @@ import { ref, computed } from 'vue';
 // lifecycle around that operation:
 //
 //   execute(...args)  -> call run(...args), store the result, track busy/error
-//   reset()           -> clear back to "not fetched yet"
+//   reset()           -> clear back to "not loaded yet"
 //
 // The args are forwarded to run, so "replay with different parameters" is just
 // calling execute again with different args.
 //
-// `hasRun` (and `notReady`) distinguishes "not fetched yet" from "fetched, but
+// `hasRun` (and `notReady`) distinguishes "not loaded yet" from "loaded, but
 // the result is empty/falsy" — the pages previously used `!data`, which conflates
 // the two. `notReady` is true only before the first successful run and when no
 // error is set.
 //
-// Usage: const task = useFetchTask(repoActions.catFileTextconv);
+// Usage: const task = useLoadTask(repoActions.catFileTextconv);
 //        await task.execute(resourceSpec, filename, params);
-function useFetchTask(run) {
+function useLoadTask(run) {
   if (typeof run !== 'function')
-    throw new Error('useFetchTask: run must be a function');
+    throw new Error('useLoadTask: run must be a function');
 
   const data = ref(undefined);
   const error = ref('');
@@ -56,4 +56,4 @@ function useFetchTask(run) {
   return { data, error, isBusy, hasRun, notReady, execute, reset };
 }
 
-export default useFetchTask;
+export default useLoadTask;

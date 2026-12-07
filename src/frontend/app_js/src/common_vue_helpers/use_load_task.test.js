@@ -1,11 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 
-import useFetchTask from './use_fetch_task.js';
+import useLoadTask from './use_load_task.js';
 
-describe('useFetchTask', () => {
+describe('useLoadTask', () => {
   it('stores the result, forwards args, and marks the task as run', async () => {
     const run = vi.fn(async () => ({ ok: true }));
-    const task = useFetchTask(run);
+    const task = useLoadTask(run);
 
     expect(task.notReady.value).toBe(true);
 
@@ -21,7 +21,7 @@ describe('useFetchTask', () => {
 
   it('captures the error, rethrows, and leaves the task out of the notReady state', async () => {
     const run = vi.fn(async () => { throw new Error('boom'); });
-    const task = useFetchTask(run);
+    const task = useLoadTask(run);
 
     await expect(task.execute()).rejects.toThrow('boom');
 
@@ -33,7 +33,7 @@ describe('useFetchTask', () => {
 
   it('reset clears back to the initial state', async () => {
     const run = vi.fn(async () => 42);
-    const task = useFetchTask(run);
+    const task = useLoadTask(run);
     await task.execute();
 
     task.reset();
@@ -45,7 +45,7 @@ describe('useFetchTask', () => {
   });
 
   it('treats a falsy/empty result as a successful run', async () => {
-    const task = useFetchTask(async () => '');
+    const task = useLoadTask(async () => '');
     await task.execute();
 
     expect(task.data.value).toBe('');

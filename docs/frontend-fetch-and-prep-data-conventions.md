@@ -64,10 +64,10 @@ replay is a local function, not a `repoActions` entry.
   delivered), not part of the engine. It stays in the component/record as an
   `onDownload` callback.
 
-## Component-local fetch state (`useFetchTask`)
+## Component-local load state (`useLoadTask`)
 
-`useFetchTask(run)` (in `src/frontend/app_js/src/common_vue_helpers/`) is the
-uniform, minimal wrapper around one operation. It owns **nothing** about how
+`useLoadTask(run)` (in `src/frontend/app_js/src/common_vue_helpers/`) is the
+uniform, minimal wrapper around one load operation. It owns **nothing** about how
 `run` obtains data — `run` may be a single `fetch()`, a streamed `cat-file |
 textconv` pipe, or `Promise.all([...]).then(prepare)`. It standardizes only the
 component-facing lifecycle:
@@ -75,9 +75,9 @@ component-facing lifecycle:
 - `execute(...args)` → call `run(...args)`, store the result, track busy/error.
   The args are forwarded, so replaying with different parameters is a second
   `execute(...)` with different args.
-- `reset()` → clear back to "not fetched yet".
+- `reset()` → clear back to "not loaded yet".
 - `{ data, error, isBusy, hasRun, notReady }` — reactive state. `hasRun` /
-  `notReady` distinguish "not fetched yet" from "fetched, but the result is
+  `notReady` distinguish "not loaded yet" from "loaded, but the result is
   empty/falsy" (the pages previously used `!data`, which conflates the two).
 
 The helper holds `data`; for operations that produce a derived result, the
@@ -89,7 +89,7 @@ only a busy/error flag, which is a smaller pattern.
 
 `window_fileviewer` is a presentational modal around the shared `catFileTextconv`
 operation. It receives a `resourceSpec` (+ optional `params`) and fetches the
-content itself through `useFetchTask`, so it is configurable (`params.processor`)
+content itself through `useLoadTask`, so it is configurable (`params.processor`)
 and can be re-fetched. The processor is chosen via the shared
 `component-textconv-processor-select` control (default `auto`, plus the registered
 types from `config.info.textconv_processors`); Replay re-runs the fetch, and after

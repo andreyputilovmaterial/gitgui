@@ -61,7 +61,7 @@ const View = {
       error.value = '';
       loaded.value = false;
       try {
-        await props.repoActions.updateHistory();
+        await props.repoActions.ensureHistoryFresh();
       } catch (e) {
         error.value = e;
       } finally {

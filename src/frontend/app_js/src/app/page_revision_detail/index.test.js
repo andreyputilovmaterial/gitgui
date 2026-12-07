@@ -6,8 +6,8 @@ import View from './index.js';
 
 describe('page_revision_detail', () => {
   it('reloads history when the hash changes', async () => {
-    const updateHistory = vi.fn(async () => {});
-    const repoActions = { updateHistory, logError: vi.fn() };
+    const ensureHistoryFresh = vi.fn(async () => {});
+    const repoActions = { ensureHistoryFresh, logError: vi.fn() };
     const repoStatus = { historyData: { history: [], head: null } };
 
     const router = createRouter({
@@ -27,11 +27,11 @@ describe('page_revision_detail', () => {
     });
     await flushPromises();
 
-    expect(updateHistory).toHaveBeenCalledTimes(1);
+    expect(ensureHistoryFresh).toHaveBeenCalledTimes(1);
 
     await wrapper.setProps({ hash: 'bbb' });
     await flushPromises();
 
-    expect(updateHistory).toHaveBeenCalledTimes(2);
+    expect(ensureHistoryFresh).toHaveBeenCalledTimes(2);
   });
 });

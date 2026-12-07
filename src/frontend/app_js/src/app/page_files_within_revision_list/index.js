@@ -104,12 +104,12 @@ const View = {
 
     // Load history so the revision's author, date/time and commit message are
     // available (deep-linking straight to this page doesn't otherwise load it).
-    // updateHistory reports its own errors via repoActions.logError.
+    // ensureHistoryFresh reports its own errors via repoActions.logError.
     watch(
       () => props.hash,
       async () => {
         try {
-          await props.repoActions.updateHistory();
+          await props.repoActions.ensureHistoryFresh();
         } catch {
           // Already reported by updateHistory.
         }

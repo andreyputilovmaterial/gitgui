@@ -52,7 +52,7 @@ const router = createRouter({
         { path: 'files', name: 'files', component: PageFiles, redirect: { name: 'files-worktree' }, children: [
             { path: ':path(.*)*', name: 'files-worktree', component: PageFilesLocalList, props: fileProps('worktree') },
         ]},
-        { path: 'history', name: 'history', component: PageHistory, redirect: { name: 'history-list' }, children: [
+        { path: 'history', name: 'history', component: PageHistory, props: routeProps, redirect: { name: 'history-list' }, children: [
             { path: '', name: 'history-list', component: PageRevisionsList, props: routeProps },
             { path: 'cmp/:hash1/:hash2', name: 'history-compare', component: PageVersionCompare, props: compareProps },
             { path: ':hash/files', name: 'history-revision-files', component: PageFilesWithinRevisionList, props: revisionProps },

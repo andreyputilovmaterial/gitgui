@@ -265,6 +265,21 @@ const View = {
       { immediate: true },
     );
 
+    // Load history so the banners' author/date/message and the prev/next links
+    // are available (deep-linking straight to this page doesn't otherwise load
+    // it). ensureHistoryFresh reports its own errors via repoActions.logError.
+    watch(
+      [ () => props.hashLeft, () => props.hashRight ],
+      async () => {
+        try {
+          await props.repoActions.ensureHistoryFresh();
+        } catch {
+          // Already reported by updateHistory.
+        }
+      },
+      { immediate: true },
+    );
+
     return {
       error,
       changedFiles,

@@ -25,6 +25,7 @@ function makeRepoActions() {
       download_url: '/command/job-1/stdout/%FILENAME%',
       promise: Promise.resolve(),
     })),
+    ensureHistoryFresh: vi.fn(async () => {}),
     logError: vi.fn(),
   };
 }
@@ -88,6 +89,18 @@ afterEach(() => {
 });
 
 describe('page_version_compare', () => {
+  it('loads history on mount so revision metadata and prev/next links are available', async () => {
+    stubFetchOk();
+    const repoActions = makeRepoActions();
+    const repoStatus = { historyData: { history: [], head: null } };
+    const router = makeRouter();
+
+    mount(View, makeMountOptions({ hashLeft: 'aaa', hashRight: 'bbb', repoStatus, repoActions }, router));
+    await flushPromises();
+
+    expect(repoActions.ensureHistoryFresh).toHaveBeenCalledTimes(1);
+  });
+
   it('refetches the diff when hashLeft/hashRight change', async () => {
     const diffBytes = makeCombinedDiffBytes([
       'docs/project-context.md',

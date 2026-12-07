@@ -92,6 +92,46 @@ function useGitHistory(getAppSetupExports) {
         getHead,
     );
 
+    // How long a fetched history is considered current before the next passive
+    // trigger (tab re-entry, window focus) is allowed to re-fetch it. Explicit
+    // actions (a page deep-link, the Refresh button, a commit) still force a
+    // fetch via updateHistory.
+    const HISTORY_TTL_MS = 60 * 1000;
+
+    function isHistoryStale() {
+        const last = historyData?.lastUpdatedAt;
+        return !last || (Date.now() - last.getTime()) > HISTORY_TTL_MS;
+    }
+
+    // Fetch history only when it is missing or older than HISTORY_TTL_MS. Used
+    // by passive triggers that may fire often; updateHistory remains the force
+    // path. Reuses updateHistory, so errors are reported the same way.
+    async function ensureHistoryFresh() {
+        const {repoStatus} = getAppSetupExports();
+        const repoExistsData = repoStatus.repoExistsData;
+        if( !repoExistsData?.repoExists )
+            return;
+        if( !historyData?.history || isHistoryStale() )
+            await updateHistory();
+        return historyData?.history;
+    }
+
+    // A commit made outside the app (terminal, editor, another tool) fires no
+    // event we can observe; the closest signal is the window regaining
+    // focus/visibility. Refresh then, TTL-gated so it doesn't hammer git.
+    async function refreshHistoryOnAppReturn() {
+        try {
+            await ensureHistoryFresh();
+        } catch {
+            // updateHistory already reported via repoActions.logError.
+        }
+    }
+    window.addEventListener('focus', refreshHistoryOnAppReturn);
+    document.addEventListener('visibilitychange', () => {
+        if( document.visibilityState === 'visible' )
+            refreshHistoryOnAppReturn();
+    });
+
     return {
         repoStatus: {
             historyData,
@@ -99,6 +139,7 @@ function useGitHistory(getAppSetupExports) {
         repoActions: {
             // getHead,
             updateHistory,
+            ensureHistoryFresh,
         },
     };
 

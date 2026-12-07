@@ -119,9 +119,7 @@ const View = {
     };
 
     onMounted(async () => {
-      await Promise.all([
-        props.repoActions.updateHistory(),
-      ])
+      await props.repoActions.ensureHistoryFresh();
     });
 
     return {

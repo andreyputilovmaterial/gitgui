@@ -138,6 +138,18 @@ const WelcomeUncommittedChangesView = {
               ...props,
             }));
           const jobData = await props.repoActions.executeGitCommand(['git','commit','-m',message]);
+          // The history and the working-tree status are now stale; refresh both
+          // so the new commit shows up immediately (history list, welcome state).
+          // Each reports its own errors, so a refresh failure after a successful
+          // commit must not mark the commit action itself as failed.
+          try {
+            await Promise.all([
+              props.repoActions.updateHistory(),
+              props.repoActions.getStatus(),
+            ]);
+          } catch {
+            // Both already reported via repoActions.logError.
+          }
           try {
             await props.repoActions.createModal(h(WindowShowMessage,{
               ...props,

@@ -570,6 +570,22 @@ requirements are met.
   the periodic thread, concurrent gc passes were possible before; `pop` makes
   deletion idempotent. Covered by `tests/test_cli_proxy_caller_gc.py`.
 
+## History data lifecycle (frontend)
+
+- `repoStatus.historyData` (`history`, `head`, `lastUpdatedAt`) is the shared
+  git-log cache, owned by `common_app_features/git_history`. Two fetch entries:
+  `repoActions.updateHistory()` (force) and `repoActions.ensureHistoryFresh()`
+  (fetch only when `history` is missing or older than `HISTORY_TTL_MS` = 60s).
+- Refresh triggers: every History page calls `ensureHistoryFresh()` on
+  mount/hash-change (deep-links); the History tab layout
+  (`apptab_historyview/index.js`) calls it on `onActivated` (re-entering the
+  tab); `useGitHistory` registers `window focus` / `visibilitychange` listeners
+  (external commits); and an in-app `git commit` (`pane_main_status.js doCommit`)
+  forces `updateHistory()` + `getStatus()`.
+- The three domains are deliberately NOT unified: `repoExistsData` is a pre-git
+  "should we call git at all" gate, and `statusData` / `historyData` stay
+  separate caches, each with its own fetch + `lastUpdatedAt`.
+
 ## Known gotchas
 
 - The CSS rules tolerate two naming conventions — `mdm-*` (current) and the
@@ -645,6 +661,11 @@ requirements are met.
   instance per folder step); params-only changes already reuse the same
   instance, and each routed leaf is a distinct component, so no `:key` is
   needed. Kept-alive components fire `onActivated` (not `onMounted`) on return.
+- `updateHistory` runs plain `git log` (no `--all`), so `historyData.history`
+  only contains commits reachable from `HEAD`. Comparing a revision not
+  reachable from `HEAD` therefore shows no author/date/message and no prev/next
+  links, even with a correct lifecycle. Undecided whether to widen the log and
+  how to present such records (e.g. highlight in red) — logged, not implemented.
 - GitHub API work from this machine: there is a working `github.com` credential
   for `The-city-not-present` in the macOS keychain (`git credential fill`). The
   system Python 3.13 fails TLS cert verification (`CERTIFICATE_VERIFY_FAILED`),
@@ -661,6 +682,13 @@ requirements are met.
 ## History
 
 Decisions and events with ongoing relevance, newest first.
+
+- (2026-12-07) **History data lifecycle.** History is now fetched on demand and
+  refreshed on tab re-entry, window focus/visibility, and after an in-app
+  commit. The compare page deep-link bug (no author/message/prev-next) is fixed
+  by having it call `ensureHistoryFresh()`. Domains kept separate (no
+  git-log/status/existence unification). Open concern logged in "Known gotchas":
+  `git log` has no `--all`.
 
 - (2026-12-07) **Compare page: folder link back to the revision files view.**
   Each `Left`/`Right` heading on `page_version_compare` now has a

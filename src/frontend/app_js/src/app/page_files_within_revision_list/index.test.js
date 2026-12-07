@@ -58,7 +58,7 @@ describe('page_files_within_revision_list', () => {
     }));
     const repoActions = {
       executeGitCommand,
-      updateHistory: vi.fn(async () => {}),
+      ensureHistoryFresh: vi.fn(async () => {}),
       logError: vi.fn(),
     };
     const repoStatus = {};
@@ -85,8 +85,8 @@ describe('page_files_within_revision_list', () => {
       stderr: '',
       stdout: 'docs/project-context.md\n',
     }));
-    const updateHistory = vi.fn(async () => {});
-    const repoActions = { executeGitCommand, updateHistory, logError: vi.fn() };
+    const ensureHistoryFresh = vi.fn(async () => {});
+    const repoActions = { executeGitCommand, ensureHistoryFresh, logError: vi.fn() };
     const repoStatus = {
       historyData: {
         history: [
@@ -105,7 +105,7 @@ describe('page_files_within_revision_list', () => {
     const wrapper = mount(View, makeMountOptions({ hash: 'aaa', repoStatus, repoActions }, router));
     await flushPromises();
 
-    expect(updateHistory).toHaveBeenCalledTimes(1);
+    expect(ensureHistoryFresh).toHaveBeenCalledTimes(1);
 
     const text = wrapper.text();
     expect(text).toContain('Date/time:');
@@ -117,7 +117,7 @@ describe('page_files_within_revision_list', () => {
 
   it('renders a "Compare with previous" link that navigates to the previous revision', async () => {
     const executeGitCommand = vi.fn(async () => ({ exit_code: 0, stderr: '', stdout: '' }));
-    const repoActions = { executeGitCommand, updateHistory: vi.fn(async () => {}), logError: vi.fn() };
+    const repoActions = { executeGitCommand, ensureHistoryFresh: vi.fn(async () => {}), logError: vi.fn() };
     const repoStatus = {
       historyData: {
         history: [
@@ -143,7 +143,7 @@ describe('page_files_within_revision_list', () => {
 
   it('reserves the link slot (hidden) when there is no previous revision', async () => {
     const executeGitCommand = vi.fn(async () => ({ exit_code: 0, stderr: '', stdout: '' }));
-    const repoActions = { executeGitCommand, updateHistory: vi.fn(async () => {}), logError: vi.fn() };
+    const repoActions = { executeGitCommand, ensureHistoryFresh: vi.fn(async () => {}), logError: vi.fn() };
     const repoStatus = {
       historyData: {
         history: [

@@ -51,6 +51,7 @@ function makeRouter() {
             component: Dummy,
             children: [
               { path: 'cmp/:hash1/:hash2', name: 'history-compare', component: Dummy },
+              { path: ':hash/files', name: 'history-revision-files', component: Dummy },
             ],
           },
         ],
@@ -221,6 +222,58 @@ describe('page_version_compare', () => {
       const nextLink = wrapper.find('.revision-nav-next');
       expect(nextLink.exists()).toBe(true);
       expect(nextLink.classes()).toContain('is-hidden');
+    });
+  });
+
+  describe('files link in revision banners', () => {
+    it('shows a folder link that opens the files view for the revision', async () => {
+      stubFetchOk();
+      const repoActions = makeRepoActions();
+      const repoStatus = {
+        historyData: {
+          history: [
+            { hash: 'A', author: 'a', message: 'm', timestamp: new Date() },
+            { hash: 'B', author: 'b', message: 'm', timestamp: new Date() },
+          ],
+          head: 'A',
+        },
+      };
+      const router = makeRouter();
+
+      const wrapper = mount(View, makeMountOptions({ hashLeft: 'B', hashRight: 'A', repoStatus, repoActions }, router));
+      await flushPromises();
+
+      const leftLink = wrapper.find('.revision-left .revision-files-link');
+      const rightLink = wrapper.find('.revision-right .revision-files-link');
+      expect(leftLink.exists()).toBe(true);
+      expect(rightLink.exists()).toBe(true);
+
+      await leftLink.trigger('click');
+      await waitForRoute(router, 'history-revision-files');
+      expect(router.currentRoute.value.params).toEqual({ hash: 'B' });
+    });
+
+    it('hides the folder link for local-only (worktree/index) revisions', async () => {
+      stubFetchOk();
+      const repoActions = makeRepoActions();
+      const repoStatus = {
+        historyData: {
+          history: [
+            { hash: 'A', author: 'a', message: 'm', timestamp: new Date() },
+          ],
+          head: 'A',
+        },
+      };
+      const router = makeRouter();
+
+      // index is a local-only revision, so its banner has no folder link.
+      const wrapper = mount(View, makeMountOptions({ hashLeft: 'A', hashRight: 'index', repoStatus, repoActions }, router));
+      await flushPromises();
+
+      const leftLink = wrapper.find('.revision-left .revision-files-link');
+      const rightLink = wrapper.find('.revision-right .revision-files-link');
+      expect(leftLink.exists()).toBe(true);
+      expect(rightLink.exists()).toBe(false);
     });
   });
 

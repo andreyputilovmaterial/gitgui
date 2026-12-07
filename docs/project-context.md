@@ -483,6 +483,11 @@ requirements are met.
   `repoStatus.historyData.history`. The links are always rendered and only
   `visibility: hidden` when there is no prev/next (or the hash is `worktree`/
   `index`), so the reserved slot keeps the layout from jumping between pages.
+- Each `Left`/`Right` heading (`revision-title`) also carries a folder icon link
+  (`.ri-folder-open-line`, class `.revision-files-link`) that opens
+  `history/:hash/files` for that side's revision. It is muted `#666` and turns
+  green (`--mdm-color-green`) on hover only; it is not rendered for the
+  local-only `worktree`/`index` entries.
 - The revision-files page (`page_files_within_revision_list`, route
   `history/:hash/files`) has a matching "Compare with previous" link below the
   commit-message field (same indent, muted `#666` → standard link color on
@@ -656,6 +661,13 @@ requirements are met.
 ## History
 
 Decisions and events with ongoing relevance, newest first.
+
+- (2026-12-07) **Compare page: folder link back to the revision files view.**
+  Each `Left`/`Right` heading on `page_version_compare` now has a
+  `.ri-folder-open-line` link (`.revision-files-link`) that opens
+  `history/:hash/files` for that revision. Muted `#666`, green
+  (`--mdm-color-green`) on hover only; hidden for `worktree`/`index`. Covered by
+  tests in `page_version_compare/index.test.js`.
 
 - (2026-12-07) **Revision files page: "Compare with previous" link.**
   `page_files_within_revision_list` shows a "Compare with previous" link below

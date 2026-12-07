@@ -26,6 +26,21 @@
   margin: 0 0 var(--mdm-space-0-25x);
 }
 
+/* Folder icon next to the "Left"/"Right" heading, opening the files view for
+   that revision. Muted #666 by default, green on hover (hover only). */
+.mdm-git-gui-historydiff-revision-info .revision-title .revision-files-link {
+  margin-left: 7px;
+  color: #666;
+  text-decoration: none;
+  cursor: pointer;
+  outline: none;
+  font-weight: 400;
+  transition: color var(--mdm-transition);
+}
+.mdm-git-gui-historydiff-revision-info .revision-title .revision-files-link:hover {
+  color: var(--mdm-color-green);
+}
+
 /* "compare with prev / next" links above each revision banner. The link is
    always rendered so a missing prev/next keeps its slot reserved (visibility
    hidden) and the two banners never jump. */

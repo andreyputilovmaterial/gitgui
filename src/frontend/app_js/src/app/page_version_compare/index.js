@@ -35,7 +35,17 @@ const View = {
         @click.prevent="goComparePrev"
       ><i class="ri-arrow-left-long-line" aria-hidden="true"></i> compare with prev</a>
       <div class="revision revision-left">
-        <div class="revision-title">Left</div>
+        <div class="revision-title">
+          Left
+          <a
+            v-if="!leftRevision.isLocal"
+            class="revision-files-link"
+            href="#!"
+            title="View files in this revision"
+            aria-label="View files in this revision"
+            @click.prevent="goFiles(hashLeft)"
+          ><i class="ri-folder-open-line" aria-hidden="true"></i></a>
+        </div>
         <div class="revision-fields">
           <div class="revision-field revision-field-hash"><span class="label">Hash: </span><component-format-hash v-if="leftRevision.isLocal" :hash="leftRevision.label" :highlight="'full'" /><component-format-hash v-else :hash="leftRevision.hash" :highlight="'auto'" /></div>
           <div v-if="hasText(leftRevision.author)" class="revision-field revision-field-author"><span class="label">Author: </span><span class="value">{{ leftRevision.author }}</span></div>
@@ -52,7 +62,17 @@ const View = {
         @click.prevent="goCompareNext"
       >Compare with next <i class="ri-arrow-right-long-line" aria-hidden="true"></i></a>
       <div class="revision revision-right">
-        <div class="revision-title">Right</div>
+        <div class="revision-title">
+          Right
+          <a
+            v-if="!rightRevision.isLocal"
+            class="revision-files-link"
+            href="#!"
+            title="View files in this revision"
+            aria-label="View files in this revision"
+            @click.prevent="goFiles(hashRight)"
+          ><i class="ri-folder-open-line" aria-hidden="true"></i></a>
+        </div>
         <div class="revision-fields">
           <div class="revision-field revision-field-hash"><span class="label">Hash: </span><component-format-hash v-if="rightRevision.isLocal" :hash="rightRevision.label" :highlight="'full'" /><component-format-hash v-else :hash="rightRevision.hash" :highlight="'auto'" /></div>
           <div v-if="hasText(rightRevision.author)" class="revision-field revision-field-author"><span class="label">Author: </span><span class="value">{{ rightRevision.author }}</span></div>
@@ -168,6 +188,10 @@ const View = {
       if (!nextHash.value) return;
       router.push({ name: 'history-compare', params: { hash1: props.hashRight, hash2: nextHash.value } });
     };
+    const goFiles = hash => {
+      if (!hash || hash === 'worktree' || hash === 'index') return;
+      router.push({ name: 'history-revision-files', params: { hash } });
+    };
 
     const hasText = value => value !== null && value !== undefined && `${value}`.trim().length > 0;
 
@@ -252,6 +276,7 @@ const View = {
       nextHash,
       goComparePrev,
       goCompareNext,
+      goFiles,
       hasText,
     };
   },

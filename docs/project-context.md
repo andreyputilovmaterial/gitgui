@@ -95,7 +95,7 @@ requirements are met.
 - The tag message is a release note: first line is the version, then a summary
   of the changes since the previous tag, grouped by theme (Features / Streaming
   / Performance & observability / Fixes & housekeeping).
-- Latest tag: `v0.020.000` (points at `1a05412`).
+- Latest tag: `v0.022.000`.
 
 ## Submodules
 
@@ -523,6 +523,38 @@ requirements are met.
   `promiseDownloadLinkReady` → `fetch`/`PUT` first, then a single
   `Promise.all([...])` at the end (never in creation order).
 
+## Uniform job handle (frontend)
+
+- `cli.js` (`cliCommand`) now **always returns a single "handle"** object (was: a
+  bare promise for sync vs a live object for interactive). The handle is formed
+  synchronously and exposes a small uniform vocabulary: lifecycle
+  (`promise`/`promiseDownloadLinkReady`/`subscribe(fn)`/`terminate()`), data sinks
+  (`stream()`/`toBytes(name)`/`toText(name)`/`pipe(dest)`/`join({inputs,processor,args})`),
+  and `sendInput(input)`/`getDownloadUrl(name)`. Each sink encodes the
+  consume-before-await golden rule internally (it awaits `promiseDownloadLinkReady`,
+  not completion, before draining).
+- Legacy method names still exist and remain in use by `page_test_backend_jobs`
+  and `page_pack_list_objects`: `getData`, `configureStdoutReaderPipe`,
+  `downloadFullStdout`, `terminateJob`, `sendInput` (superseded by `stream`/`pipe`/
+  `toBytes`/`terminate`; migrate as those pages are touched). `subscribeUpdates`
+  was renamed to `subscribe`.
+- `helper_functions.js` gained `triggerDownload(url, filename)` (the single `<a
+  download>` builder); the three file-list download buttons now use it.
+- Migrated to the sinks: `git_cat_file` (`catFileBinary`→`toBytes`,
+  `catFileTextconvRawtext`→`pipe`+`toText`), `git_status` (`downloadFullStdout`→
+  `toBytes`), `page_version_compare` (hand-rolled `fetch`→`toBytes`), and the three
+  download components (`<a>` dance→`triggerDownload`).
+- Every entry point now returns a `jobData` handle (uniform shape). The base
+  `_executeGitCommand` returns the live handle immediately; the sync
+  `executeGitCommand` wrapper awaits completion internally (so it resolves with the
+  final handle, and its semaphore slot is held until the command finishes — this
+  preserves the concurrency cap of 5 that `page_pack_list_objects` relies on), while
+  the async/binary/batch wrappers return the live handle immediately.
+  `docs/streaming-jobs.md` documents the new contract.
+- The scratch file `docs/frontend-fetch-and-prep-data-conventions.md` was removed
+  (provisional, not persisted); its model description is folded into the history
+  notes above.
+
 ## Job memory monitoring (`cli_proxy_caller/perf.py`)
 
 - `get_jobs_perf_stats()` returns a JSON-safe per-job + total memory-footprint
@@ -725,8 +757,8 @@ Decisions and events with ongoing relevance, newest first.
   out of the UI.
 
 - (2026-12-07) **Frontend fetch/prepare conventions + replayable file viewer.**
-  New canonical doc `docs/frontend-fetch-and-prep-data-conventions.md` codifies the
-  model: `repoActions` holds only cross-component-reusable capabilities — shared-state
+  Established the frontend fetch/prepare conventions: `repoActions` holds only
+  cross-component-reusable capabilities — shared-state
   writers (`getStatus`, `updateHistory`/`ensureHistoryFresh`, `updateGitRepoExistence`,
   `gitignoreRead`) plus reusable per-invocation operations (`executeGitCommand*`,
   `catFileBinary`/`catFileTextconv`, `textconv`, `diff`, `createModal`, `logError`);

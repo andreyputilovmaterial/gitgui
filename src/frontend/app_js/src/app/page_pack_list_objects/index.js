@@ -181,25 +181,24 @@ const View = {
         // const gitGCCommandJobObject = await props.repoActions.executeGitAsyncCommand(['python','~/test.py'],{stderr_chunk_size:12,});
         await gitGCCommandJobObject.promiseDownloadLinkReady;
         gitGCOutputs.value.stdout = ''
-        watch(
-          () => ({
-            stdout: gitGCCommandJobObject.stdout,
-            stderr: gitGCCommandJobObject.stderr,
-            exit_code: gitGCCommandJobObject.exit_code,
-            download_url: gitGCCommandJobObject.download_url,
-          }),
-          () => {
-            Object.assign(gitGCOutputs.value, {
-              stderr: gitGCCommandJobObject.stderr,
-              exit_code: gitGCCommandJobObject.exit_code,
-            });
-          },
-          { immediate: true }
-        );
-        for await ( const chunk of gitGCCommandJobObject.getData({stdout_chunk_size:12,stderr_chunk_size:12,}) ) {
-          gitGCOutputs.value.stdout += chunk;
+        // subscribe() is the job handle's native (Vue-agnostic) update contract: it
+        // fires with the latest snapshot on every poll. Copy the discrete fields into
+        // the display ref (stdout is streamed separately via getData). Unsubscribe when
+        // done, so each "Start activity" click doesn't leak a listener.
+        const unsubscribeGitGCOutputs = gitGCCommandJobObject.subscribe(snapshot => {
+          Object.assign(gitGCOutputs.value, {
+            stderr: snapshot.stderr,
+            exit_code: snapshot.exit_code,
+          });
+        });
+        try {
+          for await ( const chunk of gitGCCommandJobObject.getData({stdout_chunk_size:12,stderr_chunk_size:12,}) ) {
+            gitGCOutputs.value.stdout += chunk;
+          }
+          await gitGCCommandJobObject.promise;
+        } finally {
+          unsubscribeGitGCOutputs();
         }
-        await gitGCCommandJobObject.promise;
         gitPackCompressionIsReady.value = true;
         validationMessage.value = '';
         isBusy.value = false;

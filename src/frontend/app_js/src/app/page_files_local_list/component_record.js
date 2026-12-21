@@ -3,6 +3,7 @@ import { ref, h, computed } from 'vue';
 
 import PageFileView from '@/app/window_fileviewer/index.js';
 import { recordsFilterClasses } from '@/common_components/filter_records_form/index.js';
+import { triggerDownload } from '@/common_defs/helper_functions.js';
 
 import './style.css';
 
@@ -74,11 +75,7 @@ const Record = {
       const filename = `${props.filepath}`.split('/').pop();
       const jobData = await props.repoActions.executeGitBinaryCommand(['cat', `${props.filepath}`], {is_interactive:true,});
       await jobData.promiseDownloadLinkReady;
-      const downloadUrl = jobData.getDownloadUrl(filename);
-      const a = document.createElement('a');
-      a.href = downloadUrl;
-      a.download = filename;
-      a.click();
+      triggerDownload(jobData.getDownloadUrl(filename), filename);
     };
 
     const navigateFileViewPage = async () => {

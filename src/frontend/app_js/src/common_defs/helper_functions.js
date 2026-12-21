@@ -61,3 +61,19 @@ export const prettyprintBytes = (bytes) => {
       return `${response}`;
     }
   }
+
+
+export function triggerDownload(url, filename) {
+  // The single place that triggers a browser download of a backend-produced stream.
+  // Components reach it after awaiting jobData.promiseDownloadLinkReady; it owns the
+  // `<a download>` plumbing so callers never build an anchor tag by hand.
+  const a = document.createElement('a');
+  a.href = url;
+  if( filename !== undefined && filename !== null )
+    a.download = filename;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+

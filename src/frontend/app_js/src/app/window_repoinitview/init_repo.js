@@ -47,8 +47,8 @@ setup(props) {
        await props.repoActions.updateGitRepoExistence()
        await props.repoActions.gitignoreRead()
        if(!props.repoStatus.repoExists) {
-         const stderr = gitInitCommandResult.payload.stderr;
-         const stdout = gitInitCommandResult.payload.stdout;
+         const stderr = gitInitCommandResult.stderr;
+         const stdout = gitInitCommandResult.stdout;
          if( /^\s*?fatal\s*?:/.test(stderr)) {
            validationaFailureMsg.value = stderr;
          } else {

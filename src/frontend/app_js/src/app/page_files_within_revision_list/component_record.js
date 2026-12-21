@@ -1,7 +1,7 @@
 
 import { ref, h } from 'vue';
 
-import { makeFetchResponseErrorMessage } from '@/common_defs/helper_functions.js';
+import { makeFetchResponseErrorMessage, triggerDownload } from '@/common_defs/helper_functions.js';
 
 import PageFileView from '@/app/window_fileviewer/index.js';
 import { recordsFilterClasses } from '@/common_components/filter_records_form/index.js';
@@ -65,11 +65,7 @@ const Record = {
       const jobData = await props.repoActions.executeGitBinaryCommand(['git','cat-file','blob',`${props.hash}:${props.filepath}`],{is_interactive:true,});
       await jobData.promiseDownloadLinkReady;
       const filename = `${props.filepath}`.split('/').pop();
-      const downloadUrl = jobData.getDownloadUrl(filename);
-      const a = document.createElement('a');
-      a.href = downloadUrl;
-      a.download = filename;
-      a.click();
+      triggerDownload(jobData.getDownloadUrl(filename), filename);
     };
 
     const handleDownloadFile = async () => {

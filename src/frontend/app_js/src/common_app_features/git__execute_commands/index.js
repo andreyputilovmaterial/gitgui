@@ -97,12 +97,11 @@ function useGitCommands(getAppSetupExports) {
     //              download_url, ...). We did NOT map to isBinary/isInteractive
     //              because the shape round-trips the backend as-is.
     //
-    //   is_interactive  (snake_case, passed via ...options, same reason) — the MOST
-    //              important flag. It changes the RETURN SHAPE of this function:
-    //                false -> returns the FINAL job result (the resolved promise,
-    //                         i.e. after the job has finished).
-    //                true  -> returns the live job object immediately; the caller
-    //                         must await jobData.promise to reach the final result.
+    //   is_interactive  (snake_case, passed via ...options, same reason) — a backend
+    //              flag: whether the job's stdout is a live stream (Popen) or captured
+    //              whole (subprocess.run). It does NOT change the return TYPE — every
+    //              entry point returns a jobData handle (the sync wrapper awaits
+    //              completion internally, the async wrappers don't).
     //              Typical pattern: text (is_binary=false) -> is_interactive=false;
     //              binary (is_binary=true) -> is_interactive=true (streamed). That's
     //              a convention, NOT a hard rule.
@@ -117,9 +116,11 @@ function useGitCommands(getAppSetupExports) {
     //              record to its producer in the command log (the "source" of a pipe
     //              participant).
     //
-    // The flag-driven return-shape difference is admittedly not the cleanest design;
-    // it grew out of needing a working implementation and has been kept as-is rather
-    // than risk a larger refactor. See docs/streaming-jobs.md.
+    // The base function always returns the live jobData handle (uniform shape). The
+    // sync `executeGitCommand` wrapper awaits completion internally (so it resolves
+    // with the final handle, and its semaphore slot is held until the command
+    // finishes); the async/binary/batch wrappers return the live handle immediately.
+    // See docs/streaming-jobs.md.
     function _executeGitCommand(command,{is_binary=false,attachExistingJob=false,parentJobId=null,...options} = {}) {
         
         const {repoStatus,repoActions,...exports} = getAppSetupExports();
@@ -133,14 +134,11 @@ function useGitCommands(getAppSetupExports) {
 
         const cliRawCommandReturnObject = cliCommandRaw(command,{is_interactive:false,attachExistingJob,...options,is_binary,});
         
-        const promise = options.is_interactive ? cliRawCommandReturnObject.promise : cliRawCommandReturnObject;
+        const promise = cliRawCommandReturnObject.promise;
         
-        let jobData = reactive( options.is_interactive ? {stdout:null,stderr:null,exit_code:null,...cliRawCommandReturnObject} : {stdout:null,stderr:null,exit_code:null,} );
+        let jobData = reactive( {stdout:null,stderr:null,exit_code:null,...cliRawCommandReturnObject} );
         
-        if( options.is_interactive )
-            cliRawCommandReturnObject.subscribeUpdates( jobDataNew => Object.assign(jobData,jobDataNew) );
-        else
-            promise.then(jobData => jobData.subscribeUpdates( jobDataNew => Object.assign(jobData,jobDataNew) ));
+        cliRawCommandReturnObject.subscribe( jobDataNew => Object.assign(jobData,jobDataNew) );
         
         // promise.then(()=>gitCommandEvent.emit(jobData));
         
@@ -236,23 +234,15 @@ function useGitCommands(getAppSetupExports) {
         if( is_binary ) {
             outputCommandRecord.stdout = new OutputPlaceholderBinaryStream({download_url: jobData.download_url || 'output'});
         }
-        // Interactive jobs hand back the live jobData object right away; callers are
-        // expected to start consuming the stream (GET/PUT on its download URL) and
-        // await jobData.promise later. Sync jobs have no live stream, so we return a
-        // promise that resolves with the final jobData. See docs/streaming-jobs.md.
-        if( options.is_interactive ) {
-            return Promise.resolve(jobData);
-        } else {
-            return promise.then( jobDataFinal => {
-            Object.assign(jobData,jobDataFinal);
-            return jobData;
-            } );
-        }
+        // Always return the live jobData handle (uniform shape). The wrappers decide
+        // whether to await jobData.promise (sync) or hand the live handle straight to
+        // the caller (async/binary/batch). See docs/streaming-jobs.md.
+        return Promise.resolve(jobData);
     }
 
     // Shorthands over _executeGitCommand — they exist only for readability; they
-    // are NOT new behavior. Both force is_interactive=true (a streamed job), so
-    // they return the live jobData object rather than the resolved result:
+    // are NOT new behavior. Both force is_interactive=true (so the backend streams
+    // stdout via Popen rather than capturing it):
     //   _executeGitAsyncCommand  -> interactive; text or binary per caller's is_binary
     //   _executeGitBinaryCommand -> interactive + binary (is_binary=true)
     async function _executeGitAsyncCommand(args,{is_binary=false,...options} = {}) {
@@ -273,7 +263,15 @@ function useGitCommands(getAppSetupExports) {
         return _executeGitCommand(args,{...options,is_interactive:true,is_binary:true,read_convention});
     }
 
-    const executeGitCommand = (...args) => gitCommandConcurrencyManager.run(()=>_executeGitCommand(...args));
+    // Sync commands: await the job's completion *inside* the semaphore, so the slot
+    // is held until the command finishes (this is what caps concurrent git commands
+    // at 5 — page_pack_list_objects relies on it). The resolved value is still the
+    // uniform handle, with stdout/stderr/exit_code already final.
+    const executeGitCommand = (...args) => gitCommandConcurrencyManager.run(async () => {
+        const job = await _executeGitCommand(...args);
+        await job.promise;
+        return job;
+    });
     const executeGitAsyncCommand = (...args) => gitCommandConcurrencyManager.run(()=>_executeGitAsyncCommand(...args));
     const executeGitBinaryCommand = (...args) => gitCommandConcurrencyManager.run(()=>_executeGitBinaryCommand(...args));
     const executeGitBatchCommand = (...args) => gitCommandConcurrencyManager.run(()=>_executeGitBatchCommand(...args));

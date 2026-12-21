@@ -4,7 +4,7 @@ import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 
 
-import { makeFetchResponseErrorMessage, } from '../../common_defs/helper_functions.js';
+
 
 
 import DiffRecord from './component_record.js';
@@ -236,13 +236,7 @@ const View = {
           return new Uint8Array([]);
         } else {
           const jobData = await props.repoActions.executeGitBinaryCommand([...['git', 'diff', '--raw', '-z', '--stat', '--no-abbrev', '-M',],...args]);
-          await jobData.promiseDownloadLinkReady;
-          const response = await fetch( jobData.download_url );
-          if( !response.ok ) throw new Error(await makeFetchResponseErrorMessage(response));
-          const bufferPromise = response.arrayBuffer();
-          await jobData.promise;
-          const buffer = await bufferPromise;
-          return new Uint8Array(buffer);
+          return await jobData.toBytes();
         }
       }
       error.value = '';

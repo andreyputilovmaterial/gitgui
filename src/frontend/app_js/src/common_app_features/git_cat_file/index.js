@@ -3,7 +3,7 @@
 
 
 
-import { makeFetchResponseErrorMessage } from '@/common_defs/helper_functions.js';
+
 
 
 
@@ -52,27 +52,12 @@ const useCatFile = (getAppSetupExports) => {
             return new Uint8Array([]);
         const gitCommandArgs = isFromWorkTree ? ['cat',resourceSpec.replace(/^worktree:/,'')] : ['git','cat-file','blob',resourceSpec];
         const jobData = await repoActions.executeGitBinaryCommand(gitCommandArgs,{is_binary:true,is_interactive:true,stdout_chunk_size:8192,stderr_chunk_size:8192});
-        await jobData.promiseDownloadLinkReady;
-        const downloadUrl = jobData.getDownloadUrl(filename);
-
-        const response = await fetch( downloadUrl );
-        if( !response.ok ) throw new Error(await makeFetchResponseErrorMessage(response));
-        // Start consuming the producer's stdout NOW, before awaiting jobData.promise.
-        // The job's output is streamed over this GET; if nothing reads it the
-        // producer fills its OS pipe buffer and blocks — consume before await.
-        const bufferPromise = response.arrayBuffer();
-        // Only now that the stream is being drained do we await the producer's
-        // completion and the buffered download together. Awaiting in creation order
-        // (jobData.promise first) would deadlock for the reason above.
-        const [ jobDataFinal, buffer ] = await Promise.all([
-            jobData.promise,
-            bufferPromise,
-        ]);
-        if( (jobDataFinal.exit_code!==0) || (!!jobDataFinal.stderr) ) {
-            const msg = `cat-file: failed with exit_code ${jobDataFinal.exit_code}: ${jobDataFinal.stderr}`;
+        // toBytes encodes consume-before-await: it drains the stream then awaits done.
+        const result = await jobData.toBytes(filename);
+        if( (jobData.exit_code!==0) || (!!jobData.stderr) ) {
+            const msg = `cat-file: failed with exit_code ${jobData.exit_code}: ${jobData.stderr}`;
             throw new Error(msg);
         }
-        const result = new Uint8Array(buffer);
         return result;
     }
 
@@ -87,65 +72,37 @@ const useCatFile = (getAppSetupExports) => {
         filename = filename || `${resourceSpec}`.replace(/^\w+:/ig,'').replace(/\/\\/ig,'/').split('/').pop();
         const gitCommandArgs = isFromWorkTree ? ['cat',resourceSpec.replace(/^worktree:/,'')] : ['git','cat-file','blob',resourceSpec];
         const jobData = await repoActions.executeGitBinaryCommand(gitCommandArgs,{is_binary:true,is_interactive:true,stdout_chunk_size:8192,stderr_chunk_size:8192});
-        // Wait only until the producer's stream endpoint is known — NOT for the
-        // producer to finish. We need the URL so the next step can start draining
-        // its output while it is still running (consume before await).
-        await jobData.promiseDownloadLinkReady;
-        const downloadUrl = jobData.getDownloadUrl(filename);
-
         const processor = params && params.processor;
         const pipeArgs = [ 'textconv', '--filename', filename, ...( processor ? ['--processor', processor] : [] ) ];
-        // Attach the next pipe participant (textconv) to the producer's stdout by
-        // PUTting its request onto the producer's download URL. This must happen
-        // before awaiting jobData.promise — it's what starts consuming the
-        // producer's output so it doesn't block (consume before await).
-        const pipeRequest = await fetch(
-            downloadUrl,
-            {
-            method: 'PUT',
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify([...pipeArgs]),
-            },
-        );
-        if( !pipeRequest.ok ) {
-            const msg = `textconv: failed to attach processor: ${await makeFetchResponseErrorMessage(pipeRequest)}`;
-            repoActions.logError(msg);
-            throw new Error(msg);
+        // pipe() encodes consume-before-await: it awaits the producer's stream URL
+        // (not completion) and PUTs the textconv request onto it, starting the drain.
+        let pipeJobRequestPlaced;
+        try {
+            pipeJobRequestPlaced = await jobData.pipe(pipeArgs);
+        } catch(e) {
+            repoActions.logError(`textconv: failed to attach processor: ${e}`);
+            throw e;
         }
-        const pipeJobRequestPlaced = await pipeRequest.json();
         const pipeJobId = pipeJobRequestPlaced.job_id;
         const pipeJobData = await repoActions.attachToRunningCommand(pipeJobId,{parentJobId:jobData.job_id,is_binary:true,is_interactive:true});
 
-        await pipeJobData.promiseDownloadLinkReady;
-        const pipeJobDownloadUrl = pipeJobData.getDownloadUrl(filename);
-        // Start draining the consumer's stdout NOW, before awaiting either the
-        // producer's or the consumer's completion. This final GET consumes the
-        // textconv output; without it the consumer would block writing its own
-        // pipe buffer (consume before await, one stage down).
-        const response = await fetch( pipeJobDownloadUrl );
-        if( !response.ok ) throw new Error(await makeFetchResponseErrorMessage(response));
-        const bufferPromise = response.arrayBuffer();
-        // Now that every participant is running and its output is being drained,
-        // gather all final results at once. We do NOT await these in creation
-        // order — that would deadlock (see the consume-before-await rule above).
-        const [ jobDataFinal, pipeJobDataFinal, buffer ] = await Promise.all([
+        // toText encodes consume-before-await one stage down: it drains the consumer's
+        // stdout then awaits the consumer's completion. Await the producer's promise
+        // together with it (never before), then check both exit codes.
+        const [ , result ] = await Promise.all([
             jobData.promise,
-            pipeJobData.promise,
-            bufferPromise,
+            pipeJobData.toText(filename),
         ]);
 
-        if( (jobDataFinal.exit_code!==0) || (!!jobDataFinal.stderr) ) {
-            const msg = `cat-file: failed with exit_code ${jobDataFinal.exit_code}: ${jobDataFinal.stderr}`;
+        if( (jobData.exit_code!==0) || (!!jobData.stderr) ) {
+            const msg = `cat-file: failed with exit_code ${jobData.exit_code}: ${jobData.stderr}`;
             throw new Error(msg);
         }
-        if( (pipeJobDataFinal.exit_code!==0) || (!!pipeJobDataFinal.stderr) ) {
-            const msg = `textconv: failed with exit_code ${pipeJobDataFinal.exit_code}: ${pipeJobDataFinal.stderr}`;
+        if( (pipeJobData.exit_code!==0) || (!!pipeJobData.stderr) ) {
+            const msg = `textconv: failed with exit_code ${pipeJobData.exit_code}: ${pipeJobData.stderr}`;
             throw new Error(msg);
         }
 
-        const result = new TextDecoder('utf-8').decode(new Uint8Array(buffer));
         return result;
     }
 

@@ -52,22 +52,23 @@ function preparePayload(command) {
 //              starting a fresh process we adopt that job under the same job-object
 //              contract (this is what repoActions.attachToRunningCommand passes through).
 //
-// The returned job object exposes two promises plus helpers:
+// The returned job object (the uniform "handle") exposes two promises plus a small
+// set of data sinks — always the same shape, regardless of how the job was started:
 //   jobData.promise                    resolves when the job reaches "done".
 //   jobData.promiseDownloadLinkReady   resolves when download_url is known — NOT
 //                                      completion, only that the stream endpoint exists.
 //   jobData.getDownloadUrl(name)       builds /command/{id}/stdout/{name}.
-//   jobData.configureStdoutReaderPipe(dest) PUTs to that URL to attach the next pipe
-//                                      participant; returns the new job id.
-//   jobData.getData()/downloadFullStdout()  drain the stream as a consumer.
+//   jobData.stream()                   async iterator draining stdout as chunks.
+//   jobData.toBytes(name) / toText(name)  drain stdout fully (binary/text), awaiting done.
+//   jobData.pipe(dest)                 PUTs the next pipe participant onto stdout;
+//                                      returns the new job id.
+//   jobData.join({inputs,processor,args})  POST /command/join (multi-input participant).
+//   jobData.terminate()                DELETE /command/{id}.
 //
-// GOLDEN RULE: start draining the next participant *before* awaiting this job's
-// completion promise, otherwise the producer fills its OS pipe buffer and blocks.
-// Await all promises together at the end (Promise.all), never in creation order.
-//
-// The flag-driven return shape (bare promise vs live object) is admittedly not the
-// cleanest design; it grew out of needing a working implementation and has been kept
-// as-is rather than risk a larger refactor.
+// The data sinks (stream/toBytes/toText/pipe) encode the GOLDEN RULE internally:
+// they await promiseDownloadLinkReady (NOT completion) before fetching/PUTting, so
+// the producer's output is consumed while it is still running. Await the final
+// job.promise(s) only after the sinks have started draining — never before.
 function cliCommand(command,{is_binary=false,is_interactive=false,attachExistingJob=false,...options} = {}) {
   const timeRequestIssued = new Date();
   const requestId = genId([command,new Date()]);
@@ -81,7 +82,7 @@ function cliCommand(command,{is_binary=false,is_interactive=false,attachExisting
     job_id: null,
     updateEvent,
     jobData: {
-      subscribeUpdates: fn => updateEvent.subscribe(fn),
+      subscribe: fn => updateEvent.subscribe(fn),
     },
     status: 'prepare',
     pollTimerId: null,
@@ -96,6 +97,153 @@ function cliCommand(command,{is_binary=false,is_interactive=false,attachExisting
     context.promiseDownloadLinkReadyResolve = resolve;
     context.promiseDownloadLinkReadyReject = reject;
   });
+  // Data sinks. Attached synchronously so the handle is fully formed at return
+  // time. Each sink encodes the golden rule internally: it awaits
+  // promiseDownloadLinkReady (NOT completion) before draining, so the producer's
+  // output is consumed while it is still running. Call a sink before awaiting
+  // jobData.promise (consume before await — see docs/streaming-jobs.md).
+  context.jobData.stream = async function* ({maxSize = 100*1000*1000,...options} = {}) {
+    await context.jobData.promiseDownloadLinkReady;
+    const downloadUrl = new URL(context.jobData.getDownloadUrl('output'));
+    for (const [key, value] of Object.entries(options)) {
+      downloadUrl.searchParams.set(key, value);
+    }
+    if(is_binary)
+      downloadUrl.searchParams.set("is_binary", !!is_binary?'1':'0');
+    if(is_interactive)
+      downloadUrl.searchParams.set("is_interactive", !!is_interactive?'1':'0');
+    const fileDataResponse = await fetch(
+      downloadUrl,
+      {
+        method: 'GET',
+        headers: {
+          "Content-Type": "application/octet-stream"
+        },
+      },
+    );
+    if (!fileDataResponse.ok) {
+      throw Error(`executeGidCommand: downloadBinaryData: ${await makeFetchResponseErrorMessage(fileDataResponse)}`);
+    }
+    if (!fileDataResponse.body)
+      throw new Error(`executeGidCommand: downloadBinaryData: Response does not contain a readable body`);
+    const reader = fileDataResponse.body.getReader();
+    const decoder = context.jobData.is_binary ? null : new TextDecoder("utf-8");
+    let totalSize = 0;
+    let txtBuffer = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if( done ) {
+        if( !context.jobData.is_binary ) {
+          txtBuffer += decoder.decode();
+          if (txtBuffer) {
+            yield txtBuffer;
+          }
+        }
+        break;
+      }
+      if( !context.jobData.is_binary ) {
+        txtBuffer += decoder.decode( value, { stream: true } );
+        const lines = txtBuffer.split( /(?<=\n)/ );
+        txtBuffer = lines.pop();
+        for( const line of lines ) {
+          yield line;
+        }
+      } else {
+        if (!value)
+          continue;
+        totalSize += value.byteLength;
+        if (totalSize > maxSize) {
+          await reader.cancel();
+          throw new Error(
+            `executeGidCommand: downloadBinaryData: Downloaded data exceeds the maximum allowed size of ` +
+            `${Math.round(maxSize / (1000 * 1000))} MB`
+          );
+        }
+        yield value;
+      }
+    }
+  };
+
+  context.jobData.toBytes = async (filename='file') => {
+    await context.jobData.promiseDownloadLinkReady;
+    const downloadUrl = context.jobData.getDownloadUrl(filename);
+    const fileDataResponse = await fetch(
+      downloadUrl,
+      {
+        method: 'GET',
+        headers: {
+          "Content-Type": "application/octet-stream"
+        },
+      },
+    );
+    if (!fileDataResponse.ok) {
+      throw Error(`Download failed: HTTP ${fileDataResponse.status} (${await makeFetchResponseErrorMessage(fileDataResponse)})`);
+    }
+    const fileDataBuffer = await fileDataResponse.arrayBuffer();
+    await context.jobData.promise;
+    return new Uint8Array(fileDataBuffer);
+  };
+
+  context.jobData.toText = async (filename='file') => {
+    const bytes = await context.jobData.toBytes(filename);
+    return new TextDecoder('utf-8').decode(bytes);
+  };
+
+  context.jobData.pipe = async dest => {
+    await context.jobData.promiseDownloadLinkReady;
+    const downloadUrl = context.jobData.getDownloadUrl('pipe');
+    const response = await fetch(
+      downloadUrl,
+      {
+        method: 'PUT',
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(dest),
+      },
+    );
+    if (!response.ok) {
+      const error = await makeFetchResponseErrorMessage(response);
+      throw new Error(error);
+    }
+    return await response.json();
+  };
+
+  context.jobData.join = async ({inputs, processor, args=[]} = {}) => {
+    const response = await fetch(
+      new URL('/command/join', window.location.origin),
+      {
+        method: 'POST',
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ inputs, processor, args }),
+      },
+    );
+    if (!response.ok) {
+      const error = await makeFetchResponseErrorMessage(response);
+      throw new Error(error);
+    }
+    return await response.json();
+  };
+
+  context.jobData.terminate = async () => {
+    const termRequestResponse = await fetch(
+      `/command/${encodeURIComponent(context.job_id)}`,
+      {
+        method: 'DELETE',
+        headers: {
+          "Content-Type": "application/json"
+        },
+      },
+    );
+    if (!termRequestResponse.ok) {
+      const error = await makeFetchResponseErrorMessage(termRequestResponse);
+      throw new Error(error);
+    }
+    return true;
+  };
+
   async function sendCommand() {
     const payload = preparePayload(command);
     const endpoint = new URL(`/command`, window.location.origin);
@@ -374,10 +522,10 @@ function cliCommand(command,{is_binary=false,is_interactive=false,attachExisting
   //   result => { /* console.log can be placed here */ },
   //   err => { /* console.log can be placed here */ },
   // );
-  // The whole return-shape difference lives on this one line: non-interactive
-  // returns the resolved promise (the final job result), interactive returns the
-  // live job object (whose .promise the caller awaits for the final result).
-  return !is_interactive ? context.jobData.promise : context.jobData;
+  // Always return the uniform handle, regardless of is_interactive. The caller
+  // awaits jobData.promise for the final result, or drains a data sink
+  // (stream/toBytes/toText/pipe) for the output.
+  return context.jobData;
 }
 
 

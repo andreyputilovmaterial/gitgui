@@ -24,6 +24,11 @@ function makeRepoActions() {
       promiseDownloadLinkReady: Promise.resolve(),
       download_url: '/command/job-1/stdout/%FILENAME%',
       promise: Promise.resolve(),
+      toBytes: async () => {
+        const response = await fetch();
+        const buffer = await response.arrayBuffer();
+        return new Uint8Array(buffer);
+      },
     })),
     ensureHistoryFresh: vi.fn(async () => {}),
     logError: vi.fn(),

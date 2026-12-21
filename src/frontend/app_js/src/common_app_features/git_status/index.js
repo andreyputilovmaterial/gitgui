@@ -137,10 +137,7 @@ function useGitStatus(getAppSetupExports) {
         try {
             // git status --porcelain=v2 -z
             const gitStatusCommandJobObject = await repoActions.executeGitBinaryCommand(['git','status','--porcelain=v2','-z'],{is_binary:true,is_interactive:true,});
-            await gitStatusCommandJobObject.promiseDownloadLinkReady;
-            const filename = 'git status';
-            const binaryData = await gitStatusCommandJobObject.downloadFullStdout(filename);
-            await gitStatusCommandJobObject.promise;
+            const binaryData = await gitStatusCommandJobObject.toBytes('git status');
             if( (gitStatusCommandJobObject.exit_code!==0) || (!!gitStatusCommandJobObject.stderr && (gitStatusCommandJobObject.stderr.trim().length>0)) ) {
             throw new Error(`exit_code: ${gitStatusCommandJobObject.exit_code}, stderr: ${gitStatusCommandJobObject.stderr}`);
             }
@@ -213,10 +210,7 @@ function useGitStatus(getAppSetupExports) {
         try {
           // git status --porcelain=v2 -z
           const gitStatusCommandJobObject = await repoActions.executeGitBinaryCommand(['git','ls-files','-z'],{is_binary:true,is_interactive:true,});
-          await gitStatusCommandJobObject.promiseDownloadLinkReady;
-          const filename = 'git status';
-          const binaryData = await gitStatusCommandJobObject.downloadFullStdout(filename);
-          await gitStatusCommandJobObject.promise;
+          const binaryData = await gitStatusCommandJobObject.toBytes('git status');
           if( (gitStatusCommandJobObject.exit_code!==0) || (!!gitStatusCommandJobObject.stderr && (gitStatusCommandJobObject.stderr.trim().length>0)) ) {
             throw new Error(`exit_code: ${gitStatusCommandJobObject.exit_code}, stderr: ${gitStatusCommandJobObject.stderr}`);
           }

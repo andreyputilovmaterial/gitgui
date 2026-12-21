@@ -29,18 +29,31 @@ Backend (`src/cli_proxy_caller/common_defs.py`) models a job with:
 `stdout`/`stderr`, and a `stdout_reader` callable for streamed output.
 
 The frontend (`src/frontend/app_js/src/common_defs/cli.js`) wraps each backend
-job in an object exposing:
+job in a single uniform "handle" object exposing:
 
 - `jobData.promise` — resolves when the job reaches `done` (via polling).
 - `jobData.promiseDownloadLinkReady` — resolves when `download_url` becomes
   known. **This is not the job finishing**; it only means the stream endpoint is
   available and can be consumed.
 - `jobData.getDownloadUrl(filename)` — builds `/command/{job_id}/stdout/{filename}`.
-- `jobData.configureStdoutReaderPipe(dest)` — `PUT`s to that same URL to attach
-  the next pipe participant to this job's stdout; returns the new job id.
-- `jobData.getData()` / `jobData.downloadFullStdout()` — drain the stream as a
-  consumer.
-- `jobData.terminateJob()` — `DELETE /command/{job_id}`.
+- `jobData.subscribe(fn)` — receives the latest job snapshot on every poll.
+- `jobData.terminate()` — `DELETE /command/{job_id}`.
+- `jobData.sendInput(input)` — one stdin request to a batch job; returns a child
+  job dict.
+
+Data sinks (each encodes the consume-before-await golden rule internally — it
+awaits `promiseDownloadLinkReady`, not completion, before draining):
+
+- `jobData.stream()` — async iterator of chunks (text lines / `Uint8Array`).
+- `jobData.toBytes(filename)` / `jobData.toText(filename)` — drain stdout fully
+  and await the job's completion.
+- `jobData.pipe(dest)` — `PUT`s the next participant onto this job's stdout;
+  returns the new job id.
+- `jobData.join({inputs, processor, args})` — `POST /command/join` (multi-input
+  participant, e.g. the backend diff).
+
+Legacy names (`subscribeUpdates`, `getData`, `downloadFullStdout`,
+`configureStdoutReaderPipe`, `terminateJob`) still exist but are superseded.
 
 ## Frontend command flags (`useGitCommands` / `cliCommand`)
 
@@ -53,14 +66,13 @@ exposes `executeGitCommand` / `executeGitAsyncCommand` / `executeGitBinaryComman
   to the backend as a query param, and the job JSON returned uses the same
   snake_case keys (`is_binary`, `is_interactive`, `download_url`, ...), so there
   is no camelCase mapping on the frontend.
-- `is_interactive` — the most important flag. It changes the **return shape**:
-  - `false` → the function returns the **final job result** (the resolved job
-    promise, after the job has finished).
-  - `true` → the function returns the **live job object** immediately; the
-    caller must `await jobData.promise` to reach the final result.
-  Typical pattern: text (`is_binary=false`) → `is_interactive=false`; binary
-  (`is_binary=true`) → `is_interactive=true` (streamed). This is a convention,
-  not a hard rule.
+- `is_interactive` — a backend flag: whether the job's stdout is a live stream
+  (`Popen`) or captured whole (`subprocess.run`). It does NOT change the return
+  type — every entry point returns a `jobData` handle (the sync `executeGitCommand`
+  awaits completion internally; the async/binary/batch entry points return the
+  live handle immediately). Typical pattern: text (`is_binary=false`) →
+  `is_interactive=false`; binary (`is_binary=true`) → `is_interactive=true`
+  (streamed). A convention, not a hard rule.
 - `attachExistingJob` — not internal. Used for pipe pieces: instead of starting
   a fresh process, adopt an already-running job (whose `job_id` you already
   know) under the same job-object contract. This is exactly what
@@ -70,9 +82,11 @@ exposes `executeGitCommand` / `executeGitAsyncCommand` / `executeGitBinaryComman
 `_executeGitAsyncCommand` forces `is_interactive:true`, and
 `_executeGitBinaryCommand` forces `is_interactive:true` + `is_binary:true`.
 
-> The flag-driven return shape (bare promise vs live object) is admittedly not
-> the cleanest design; it grew out of needing a working implementation and has
-> been kept as-is rather than risk a larger refactor.
+> Every entry point returns a `jobData` handle (uniform shape). The sync
+> `executeGitCommand` awaits completion internally and resolves with the final
+> handle (its call sites read `stdout`/`stderr`/`exit_code` directly); the
+> async/binary/batch entry points return the live handle immediately, and you
+> drain a data sink (which awaits completion internally).
 
 ### Separation of roles: `cli.js` vs `useGitCommands`
 

@@ -715,6 +715,27 @@ requirements are met.
 
 Decisions and events with ongoing relevance, newest first.
 
+- (2026-12-21) **History record card: hash on its own line.** In the full-view
+  history record (`page_revisions_list/component_record.js`),
+  `.history-record-card` now splits into `.history-record-card-hashline`
+  (hash + the HEAD/worktree/index notes) and `.history-record-card-content`
+  (commit message + date/author meta). The hash and notes moved out of
+  `.history-record-card-main` into the hashline, so the grey card visual styles
+  (background/border/radius/padding) now live on `.history-record-card-content`
+  and only the layout properties (`grid-column`, `display: flex`, `flex-direction`,
+  `min-width`, `padding: 0`) stay on `.history-record-card`. The hash line keeps
+  the white page background and muted `#666` text; the grey card starts below it.
+  The extended 17px top margin on `.message` is removed (the card's top padding
+  now provides the gap) and the meta `margin-top` is reduced 17px → 7px; the note
+  `.footnote` colour is lightened `#999` → `#aaa`. The hashline's side padding is
+  `9px`/`15px` (one pixel wider than the card's `8px`/`14px`) to compensate for the
+  content card's 1px border, keeping the hash and the commit message aligned. The
+  content card's `border-radius` is `5px`, and the gap between records
+  (`margin-bottom` on the non-compact `.history-record`) is `10px`. A `hasContent`
+  computed (`hasMessage || (!isWorktree && !isIndex)`) drives a `v-if` on
+  `.history-record-card-content`, so the worktree/index records — which have no
+  commit message, date or author — no longer render an empty grey card.
+
 - (2026-12-07) **Replay is now also the force-compute button.** The separate
   "Click to calc diff (N lines)" button in `diffview.js` is gone. The memory-save
   gate still applies to the *automatic* load on mount (`run(false)`), but an

@@ -11,24 +11,46 @@
 
 /* --- History record card (full view) -----------------------------------------
    The record reserves a left gutter for the compare radio buttons, which stay
-   on the white page background. The visible grey card starts to the right of
-   the radios, so its background never covers them. --------------------------- */
+   on the white page background. The card splits into a hash line (kept on the
+   white page background, no border) above a grey content card that starts below
+   the hash, so its background never covers the radios or the hash. ----------- */
 
 .mdm-git-gui-page-history-overview .history-record:not(.history-record-compact) {
   padding-top: 0;
   padding-bottom: 0;
-  margin-bottom: 8px; /* gap between cards */
+  margin-bottom: 10px; /* gap between cards */
   min-width: 0; /* allow the grid row to shrink instead of blowing out the width */
 }
 
+/* The outer wrapper keeps only the layout (grid placement + a vertical flex
+   stack). The visual card styling lives on .history-record-card-content. */
 .mdm-git-gui-page-history-overview .history-record.mdm-ui-record:not(.history-record-compact) .history-record-card {
   grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   min-width: 0; /* let the card (a grid item) shrink with its track */
+  padding: 0; /* neutralise the generic record-child padding for the whole card */
+}
+
+/* Hash line: white (page) background, muted text. Side indents are one pixel
+   wider than the grey card's inner indent to compensate for its 1px border, so
+   the hash and the commit message below stay aligned. */
+.mdm-git-gui-page-history-overview .history-record .history-record-card-hashline {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 4px 15px 0 9px;
+  color: #666;
+}
+
+/* Everything below the hash line: the visible grey card. */
+.mdm-git-gui-page-history-overview .history-record .history-record-card-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   background: #f2f2f2;
   border: 1px solid #ececec;
-  border-radius: 10px;
+  border-radius: 5px;
   padding: 4px 14px 4px 8px; /* 8px left indent; 14px keeps spacing + right */
 }
 
@@ -40,7 +62,7 @@
 
 .mdm-git-gui-page-history-overview .history-record .history-record-card-main .message {
   min-width: 0;
-  margin-top: 17px;
+  margin-top: 0; /* the grey card's top padding now provides the gap from the hash line */
 }
 
 /* The author item sits after the timestamp when there is room. The extra 8px
@@ -54,7 +76,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   column-gap: 14px;
-  margin-top: 17px;
+  margin-top: 7px; /* reduced: the message now sits right above, not far below the hash */
 }
 .mdm-git-gui-page-history-overview .history-record .history-record-card-meta .meta-item {
   display: inline-flex;
@@ -78,7 +100,7 @@
   padding: 0 0 0 calc(1em + 7px);
 }
 .mdm-git-gui-page-history-overview .history-record .history-record-card .note .footnote {
-  color: #999;
+  color: #aaa;
 }
 
 .mdm-git-gui-page-history-overview .history-record .hash .hash-icon {

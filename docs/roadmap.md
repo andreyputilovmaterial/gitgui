@@ -7,7 +7,7 @@
 ## Things to consider, reminders, random thoughts
 
 - show tags in history
-- reformat history to show hash on separate line (I'll describe what I want, as it's already on separate line, but want it differently)
+- (done) reformat history to show hash on separate line (I'll describe what I want, as it's already on separate line, but want it differently)
 - (done) Renamed `useFetchTask` → `useLoadTask` (broader meaning).
 - Auto value as textconv processor in diff view (for individual files) and file viewer - can we put real value in it - real textconv processor used?
 - Review every component so that it actually uses `useLoadTask` for its async-load (busy/error/data) lifecycle — progress: `window_fileviewer` + ajax-page-view window adopted; multi-op loaders (compare diff record, pack view, filepicker widget) still pending.

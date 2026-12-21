@@ -90,7 +90,7 @@ const Record = {
 >
   <div v-if="!isWorktree" class="form-controls mdm-ui-record-col-formcontrols mdm-ui-record-col-1"><form-compare-vers-controls :formVerCompareFields="formVerCompareFields" :hash="hash" /></div><div v-else class="form-controls" />
   <div class="history-record-card">
-    <div class="history-record-card-main">
+    <div class="history-record-card-hashline">
       <span
         class="hash"
         :class="{ 'hash-link': !isWorktree && !isIndex }"
@@ -106,19 +106,23 @@ const Record = {
       <div v-if="isHEAD" class="note">Current HEAD<span class="footnote"> (new history will continue from here)</span></div>
       <div v-if="isWorktree" class="note">Your local files in the working tree<span class="footnote"><br />Please stage your changes first if you want to select them for comparison because Git does not include untracked files in diffs.</span></div>
       <div v-if="isIndex" class="note">Temporary staging area for changes you added with \`<code>git add</code>\`; these changes will be captured in your next commit.<span class="footnote"></span></div>
-      <span v-if="hasMessage" class="message" title="Version description">
-        <message :message="message" />
-      </span>
     </div>
-    <div v-if="!isWorktree && !isIndex" class="history-record-card-meta">
-      <span class="meta-item">
-        <i class="ri-time-line" aria-hidden="true"></i>
-        <date :timestamp="timestamp" />
-      </span>
-      <span v-if="author" class="meta-item">
-        <i class="ri-quill-pen-line meta-author-icon" aria-hidden="true"></i>
-        <author :author="author" />
-      </span>
+    <div v-if="hasContent" class="history-record-card-content">
+      <div class="history-record-card-main">
+        <span v-if="hasMessage" class="message" title="Version description">
+          <message :message="message" />
+        </span>
+      </div>
+      <div v-if="!isWorktree && !isIndex" class="history-record-card-meta">
+        <span class="meta-item">
+          <i class="ri-time-line" aria-hidden="true"></i>
+          <date :timestamp="timestamp" />
+        </span>
+        <span v-if="author" class="meta-item">
+          <i class="ri-quill-pen-line meta-author-icon" aria-hidden="true"></i>
+          <author :author="author" />
+        </span>
+      </div>
     </div>
   </div>
 </div>
@@ -139,6 +143,7 @@ const Record = {
     const isWorktree = ref(props.hash==='worktree');
     const isIndex = ref(props.hash==='index');
     const hasMessage = computed(()=> !!props.message && `${props.message}`.trim().length>0);
+    const hasContent = computed(()=> hasMessage.value || (!isWorktree.value && !isIndex.value));
 
     const navigateFilesListPage = () => {
       router.push({ name: 'history-revision-files', params: { hash: props.hash } });
@@ -152,6 +157,7 @@ const Record = {
     return {
       handleHashClick,
       hasMessage,
+      hasContent,
       isHEAD,
       isWorktree,
       isIndex,

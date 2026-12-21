@@ -1130,6 +1130,18 @@ Decisions and events with ongoing relevance, newest first.
   `ModuleNotFoundError`, so `tests/test_textconv_magic.py` **failed** instead of
   skipped when libmagic was missing; fixed with `exc_type=ImportError`.
 
+- (2026-12-22) **Fixed startup hang from libmagic on Windows (issue #88).**
+  `python-magic`'s Windows loader scans `PATH` for any `magic1.dll` /
+  `libmagic-1.dll` / `libmagic.dll` and can load an *incompatible* library that
+  hangs (spins one CPU core) inside the native `magic_open` call at import time,
+  instead of raising `ImportError` — so the `except ImportError` guard in
+  `detect_magic.py` never fired and the app wedged before `starting webserver`.
+  Fix: `src/textconv/detect_magic.py` now defers `import magic` to the first
+  `describe()` call (lazy, cached) and skips it entirely on `win32`/`cygwin`
+  (the extension table + text/binary heuristic already cover the common cases
+  there); the guard was also broadened from `ImportError` to `Exception`.
+  Regression test updated in `tests/test_textconv_magic.py`.
+
 - (2026-12-06) **Fixed empty-file textconv crash.** The `text` processor
   (`src/textconv/processors/text/__init__.py`) builds its incremental decoder
   lazily on the first chunk; a 0-byte file yields no chunks, so `decoder` stayed

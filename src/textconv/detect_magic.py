@@ -1,24 +1,64 @@
 """libmagic file-type detection for the textconv gateway.
 
-This is a *core* step that runs on every input before the processor is chosen,
-so `python-magic` is a runtime dependency (root `requirements.txt`), not an
-optional per-processor extra. The import is still guarded because `python-magic`
-is a thin wrapper over the native libmagic shared library, which may be missing
-on some machines (notably Windows without `python-magic-bin`, or macOS/Linux
-without libmagic). When it is unavailable, the gateway simply omits the
-`magic:` header and detection falls back to extension + text/binary heuristics.
+`python-magic` is a thin ctypes wrapper over the native libmagic shared
+library, which may be missing (macOS/Linux) or unreliable (Windows). It is
+used only as an *optional enhancement* to route a file to the right textconv
+processor; when it is unavailable the gateway omits the `magic:` header and
+detection falls back to the filename-extension table and the text/binary
+heuristic.
+
+The import is deliberately deferred to the first `describe()` call (not done at
+module import) and skipped entirely on Windows. Reason: `python-magic` calls
+into libmagic at import time (module-level `mime_magic = Magic(_open(...))` in
+`magic/compat.py`), and on Windows its loader scans PATH for *any*
+`magic1.dll`/`libmagic-1.dll`/`libmagic.dll`; it can pick up an incompatible
+library that hangs (spins a CPU core) inside the native `magic_open` call
+instead of raising `ImportError`. That hang cannot be caught by try/except, so
+we must not import it eagerly — and on Windows we must not import it at all.
 """
 
-magic_module = None
-magic_import_success = False
-magic_import_error = None
+import sys
 
-try:
-    import magic as magic_module
-    magic_import_success = True
-except ImportError as e:
-    magic_import_error = e
-    magic_import_success = False
+
+# Platforms where python-magic's libmagic discovery is unreliable: its loader
+# probes PATH for any `magic*.dll` and can load an incompatible one that hangs
+# inside the native `magic_open` call (issue #88). The extension table already
+# covers the common office/archive/xml/image cases there.
+_MAGIC_UNAVAILABLE_PLATFORMS = ('win32', 'cygwin')
+
+_magic_module = None
+_magic_import_success = None  # None = not attempted yet; True/False after that
+_magic_import_error = None
+
+
+def _import_magic():
+    """Import python-magic once, guarding every failure mode.
+
+    Returns the `magic` module on success, else None. The import is lazy (first
+    `describe()` call) and skipped on unreliable platforms, so a missing or
+    broken libmagic degrades to "no magic header" instead of hanging startup.
+    """
+    global _magic_module, _magic_import_success, _magic_import_error
+    if _magic_import_success is not None:
+        return _magic_module
+
+    if sys.platform in _MAGIC_UNAVAILABLE_PLATFORMS:
+        _magic_import_success = False
+        _magic_import_error = (
+            f'python-magic disabled on {sys.platform}: libmagic discovery is '
+            'unreliable there and can hang'
+        )
+        _magic_module = None
+        return None
+
+    try:
+        import magic as _magic_module
+        _magic_import_success = True
+    except Exception as e:
+        _magic_module = None
+        _magic_import_success = False
+        _magic_import_error = e
+    return _magic_module
 
 
 # Maps libmagic MIME types to textconv processor type keys. Only the broad,
@@ -53,10 +93,11 @@ def describe(sample):
     `StreamingProxy` sample). Passing the full sample is fine: libmagic only
     inspects the leading bytes and stops as soon as it has identified the file.
     """
-    if not magic_import_success:
+    magic = _import_magic()
+    if magic is None:
         return None
     try:
-        mime = magic_module.from_buffer(sample, mime=True)
+        mime = magic.from_buffer(sample, mime=True)
     except Exception:
         return None
     if not mime:

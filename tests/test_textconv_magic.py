@@ -55,7 +55,9 @@ def test_graceful_degradation_when_magic_unavailable(monkeypatch):
 
     detect_magic = importlib.import_module('src.textconv.detect_magic')
 
-    monkeypatch.setattr(detect_magic, 'magic_import_success', False)
+    # Force the lazy magic importer to report "unavailable", so the `magic:`
+    # header is omitted regardless of whether libmagic happens to be present.
+    monkeypatch.setattr(detect_magic, '_import_magic', lambda: None)
 
     out = textconv_from_data(b'hello world\n', 'greeting.txt')
     headers = _headers(out)

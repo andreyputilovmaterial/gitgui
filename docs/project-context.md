@@ -635,6 +635,18 @@ requirements are met.
   mount in the full (non-compact) list view — the compact welcome pane is
   excluded because it doesn't render the `index` row and the welcome page already
   fetches status. Fixed 2026-12-26.
+- Compare controls (the per-row Left/Right radio boxes + the top "Compare
+  selected versions" form) are hidden when fewer than two entries are actually
+  selectable for comparison. The "which hash can be Left/Right" rules now live in
+  `page_revisions_list/compare_rules.js` (`canBeComparedLeft` /
+  `canBeComparedRight` / `isComparable` / `hasStagedChanges` /
+  `countComparableEntries`), shared by the radio box component, the records
+  component, and the page. `page_revisions_list/index.js` computes
+  `showCompareControls = countComparableEntries(...) >= 2` and passes it down;
+  `component_record.js` renders the radios only when it's true. To make
+  "worktree" comparable later, edit the two `NOT_COMPARABLE_*` lists in
+  `compare_rules.js` — the count then updates everywhere automatically.
+  Fixed 2026-12-26.
 
 ## Known gotchas
 

@@ -68,4 +68,31 @@ describe('page_revisions_list', () => {
     expect(ensureHistoryFresh).toHaveBeenCalledTimes(1);
     expect(getStatus).not.toHaveBeenCalled();
   });
+
+  it('hides compare controls when fewer than two entries are comparable', async () => {
+    const ensureHistoryFresh = vi.fn(async () => {});
+    const getStatus = vi.fn(async () => {});
+    const repoActions = { ensureHistoryFresh, getStatus, logError: vi.fn() };
+    const repoStatus = { historyData: { history: [] }, statusData: {} };
+
+    const wrapper = mount(View, makeMountOptions(repoStatus, repoActions));
+    await flushPromises();
+
+    expect(wrapper.text()).not.toContain('Compare selected versions');
+  });
+
+  it('shows compare controls when at least two entries are comparable', async () => {
+    const ensureHistoryFresh = vi.fn(async () => {});
+    const getStatus = vi.fn(async () => {});
+    const repoActions = { ensureHistoryFresh, getStatus, logError: vi.fn() };
+    const repoStatus = {
+      historyData: { history: [{ hash: 'a' }, { hash: 'b' }] },
+      statusData: {},
+    };
+
+    const wrapper = mount(View, makeMountOptions(repoStatus, repoActions));
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Compare selected versions');
+  });
 });

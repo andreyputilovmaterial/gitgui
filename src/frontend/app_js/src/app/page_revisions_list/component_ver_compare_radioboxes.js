@@ -1,6 +1,8 @@
 
 import { ref } from 'vue';
 
+import { canBeComparedLeft, canBeComparedRight } from './compare_rules.js';
+
 import './style_ver_compare_form_controls.css';
 
 
@@ -34,8 +36,8 @@ const FormCompareVersionsControls = {
 </fieldset></div>
 `,
   setup(props) {
-    const leftIsPossible = ref( ['worktree','index',].includes(props.hash) ? false : true );
-    const rightIsPossible = ref( ['worktree',].includes(props.hash) ? false : true );
+    const leftIsPossible = ref( canBeComparedLeft(props.hash) );
+    const rightIsPossible = ref( canBeComparedRight(props.hash) );
     return { leftIsPossible, rightIsPossible, };
   },
 };

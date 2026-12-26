@@ -7,6 +7,7 @@ import './style.css';
 
 import HistoryRecords from './component_records.js';
 import HistoryRecordsCompact from './component_records_compact.js';
+import { countComparableEntries } from './compare_rules.js';
 
 
 
@@ -27,7 +28,7 @@ const View = {
       Querying data, please wait...
     </template>
     <template v-else-if="!!repoStatus?.historyData?.history">
-      <form @submit.prevent="handleCompare" :class="\`mdmreport-controls \${isBusy ? 'mdmreport-form-busy' : ''}\`">
+      <form v-if="showCompareControls" @submit.prevent="handleCompare" :class="\`mdmreport-controls \${isBusy ? 'mdmreport-form-busy' : ''}\`">
         <div class="top-row mdmreport-banner"><fieldset class="mdmreport-controls">Compare selected versions: <button type="submit">Compare</button></fieldset></div>
       </form>
       <form @submit.prevent="handleFindInHistory" class="mdmreport-controls mdm-git-gui-history-search">
@@ -51,6 +52,7 @@ const View = {
         :formVerCompareFields="formVerCompareFields"
         :repoStatus="repoStatus"
         :repoActions="repoActions"
+        :showCompareControls="showCompareControls"
       />
     </template>
   </template>
@@ -83,6 +85,7 @@ const View = {
     const error = ref('');
     const searchQuery = ref('');
     const isCompactView = computed(()=>props.viewMode==='compact');
+    const showCompareControls = computed(()=> countComparableEntries(props.repoStatus?.historyData?.history, props.repoStatus?.statusData) >= 2);
 
     const navigateVersionComparePage = () => {
       router.push({ name: 'history-compare', params: { hash1: formFields.compareLeft, hash2: formFields.compareRight } });
@@ -138,6 +141,7 @@ const View = {
       isBusy,
       error,
       isCompactView,
+      showCompareControls,
       formVerCompareFields: formFields,
       validationMessage,
       searchQuery,

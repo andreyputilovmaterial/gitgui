@@ -4,6 +4,8 @@ import { ref, computed } from 'vue';
 
 import Record from './component_record.js';
 
+import { hasStagedChanges } from './compare_rules.js';
+
 import './style.css';
 
 const Records = {
@@ -12,6 +14,7 @@ const Records = {
     'formVerCompareFields',
     'repoStatus',
     'repoActions',
+    'showCompareControls',
   ],
   template: `
 <component-filter-records-form
@@ -38,6 +41,7 @@ const Records = {
         :componentRecordsFiltData="h.componentRecordsFiltData"
         :repoStatus="repoStatus"
         :repoActions="repoActions"
+        :showCompareControls="showCompareControls"
       />
     </div>
   </template>
@@ -49,7 +53,7 @@ const Records = {
   setup(props) {
     const worktreeTimestamp = ref(new Date());
     const indexTimestamp = ref(new Date());
-    const isSomethingInStagingArea = computed(()=> Array.isArray(props.repoStatus?.statusData?.status) && (props.repoStatus?.statusData?.status.filter(f=>f.index!=='.').length>0) );
+    const isSomethingInStagingArea = computed(()=> hasStagedChanges(props.repoStatus?.statusData) );
     const historyWithRecordsForWorktreeAndIndex = computed(()=>[
       { hash: 'worktree', timestamp: worktreeTimestamp.value, },
       ...( isSomethingInStagingArea.value ? [{ hash: 'index', timestamp: indexTimestamp.value, }] : [] ),

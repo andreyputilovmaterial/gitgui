@@ -78,6 +78,7 @@ const Record = {
     'componentRecordsFiltData',
     'repoStatus',
     'repoActions',
+    'showCompareControls',
   ],
   template: `
 <div
@@ -88,7 +89,7 @@ const Record = {
   :data-recordsfilter-timestamp="timestamp"
   :data-recordsfilter-message="message"
 >
-  <div v-if="!isWorktree" class="form-controls mdm-ui-record-col-formcontrols mdm-ui-record-col-1"><form-compare-vers-controls :formVerCompareFields="formVerCompareFields" :hash="hash" /></div><div v-else class="form-controls" />
+  <div v-if="showCompareControls && !isWorktree" class="form-controls mdm-ui-record-col-formcontrols mdm-ui-record-col-1"><form-compare-vers-controls :formVerCompareFields="formVerCompareFields" :hash="hash" /></div><div v-else class="form-controls" />
   <div class="history-record-card">
     <div class="history-record-card-hashline">
       <span

@@ -13,9 +13,13 @@ function makeRouter() {
   });
 }
 
-function makeMountOptions(repoStatus, repoActions) {
+function makeMountOptions(repoStatus, repoActions, viewMode) {
   return {
-    props: { repoStatus, repoActions },
+    props: {
+      repoStatus,
+      repoActions,
+      ...(viewMode === undefined ? {} : { viewMode }),
+    },
     global: {
       plugins: [makeRouter()],
       stubs: {
@@ -30,12 +34,38 @@ function makeMountOptions(repoStatus, repoActions) {
 describe('page_revisions_list', () => {
   it('ensures history is fresh on mount', async () => {
     const ensureHistoryFresh = vi.fn(async () => {});
-    const repoActions = { ensureHistoryFresh, logError: vi.fn() };
+    const getStatus = vi.fn(async () => {});
+    const repoActions = { ensureHistoryFresh, getStatus, logError: vi.fn() };
     const repoStatus = { historyData: { history: [] } };
 
     mount(View, makeMountOptions(repoStatus, repoActions));
     await flushPromises();
 
     expect(ensureHistoryFresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('fetches status on mount so the staging-area (index) row can be shown', async () => {
+    const ensureHistoryFresh = vi.fn(async () => {});
+    const getStatus = vi.fn(async () => {});
+    const repoActions = { ensureHistoryFresh, getStatus, logError: vi.fn() };
+    const repoStatus = { historyData: { history: [] } };
+
+    mount(View, makeMountOptions(repoStatus, repoActions));
+    await flushPromises();
+
+    expect(getStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not fetch status in compact view (welcome pane)', async () => {
+    const ensureHistoryFresh = vi.fn(async () => {});
+    const getStatus = vi.fn(async () => {});
+    const repoActions = { ensureHistoryFresh, getStatus, logError: vi.fn() };
+    const repoStatus = { historyData: { history: [] } };
+
+    mount(View, makeMountOptions(repoStatus, repoActions, 'compact'));
+    await flushPromises();
+
+    expect(ensureHistoryFresh).toHaveBeenCalledTimes(1);
+    expect(getStatus).not.toHaveBeenCalled();
   });
 });

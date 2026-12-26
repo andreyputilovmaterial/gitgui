@@ -119,7 +119,19 @@ const View = {
     };
 
     onMounted(async () => {
-      await props.repoActions.ensureHistoryFresh();
+      try {
+        await Promise.all([
+          props.repoActions.ensureHistoryFresh(),
+          // The full history list shows the "index" (staging area) row, which is
+          // derived from repoStatus.statusData.status. The compact list (welcome
+          // pane) doesn't show that row and the welcome page already fetches
+          // status, so only fetch it here for the full view — otherwise a direct
+          // refresh of the History tab never loads the staging-area data.
+          ...(isCompactView.value ? [] : [props.repoActions.getStatus()]),
+        ]);
+      } catch {
+        // Each already reported via repoActions.logError.
+      }
     });
 
     return {

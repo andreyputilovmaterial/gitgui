@@ -626,6 +626,15 @@ requirements are met.
   without storing it, so `historyData.history` stayed `undefined` and the History
   page hung on "Querying data, please wait..." instead of showing the
   `worktree`/`index` rows. Fixed 2026-12-26.
+- Follow-up (issue #89): the `worktree`/`index` rows are derived from
+  `repoStatus.statusData.status` (the `index` row appears only when a record has
+  `index !== '.'`). History only fetched `history`, never `status`, so on a
+  *direct refresh* of the History tab (no welcome page to call `getStatus()`) the
+  staging-area data was missing and the `index` row was dropped.
+  `page_revisions_list/index.js` now also calls `repoActions.getStatus()` on
+  mount in the full (non-compact) list view — the compact welcome pane is
+  excluded because it doesn't render the `index` row and the welcome page already
+  fetches status. Fixed 2026-12-26.
 
 ## Known gotchas
 

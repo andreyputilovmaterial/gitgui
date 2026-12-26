@@ -617,6 +617,13 @@ requirements are met.
 - The three domains are deliberately NOT unified: `repoExistsData` is a pre-git
   "should we call git at all" gate, and `statusData` / `historyData` stay
   separate caches, each with its own fetch + `lastUpdatedAt`.
+- Gotcha (issue #89): in a repo with **no commits yet**, `git log` exits 128 with
+  `fatal: your current branch '…' does not have any commits yet`. `updateHistory`
+  must treat that as an *empty* history and assign `historyData.history = []`
+  (plus `lastUpdatedAt`) — the earlier code only `return`ed the parsed empty list
+  without storing it, so `historyData.history` stayed `undefined` and the History
+  page hung on "Querying data, please wait..." instead of showing the
+  `worktree`/`index` rows. Fixed 2026-12-26.
 
 ## Known gotchas
 

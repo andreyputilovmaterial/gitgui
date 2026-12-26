@@ -64,7 +64,9 @@ function useGitHistory(getAppSetupExports) {
             if( (response.exit_code===128) && (/.*does not have any commits.*/.test(response?.stderr)) ) {
                 const stdout = '';
                 try {
-                    return parseGitLogResponse(stdout);
+                    historyData.history = parseGitLogResponse(stdout);
+                    historyData.lastUpdatedAt = new Date();
+                    return historyData.history;
                 } catch(e) {
                     throw new Error(`updateHistory: failed to parse response: "${stdout}"`,{cause:e});
                 }

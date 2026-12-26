@@ -9,7 +9,7 @@ from .archive import textconv as textconv_archive
 matches = [
     ( ['.mdd'], 'mdd' ),
     ( ['.zip','.7z','.tar','.gz','.bzip','.gzip','.rar','.bz2','.xz','.tgz','.tbz2','.txz'], 'archive' ),
-    ( ['.xlsx','.xls','.xlsm','.doc','.docs','pptx','.ppt',], 'markitdown' ),
+    ( ['.xlsx','.xls','.xlsm','.xlsb','.doc','.docx','.ppt','.pptx',], 'markitdown' ),
     ( ['.md','.pdf',], 'markitdown' ),
     ( ['.ddf',], 'binary' ),
     ( ['.raw',], 'binary' ),

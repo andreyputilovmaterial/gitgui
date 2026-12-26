@@ -1151,6 +1151,16 @@ Decisions and events with ongoing relevance, newest first.
   there); the guard was also broadened from `ImportError` to `Exception`.
   Regression test updated in `tests/test_textconv_magic.py`.
 
+- (2026-12-26) **Fixed office-format extension routing (follow-up to #88).**
+  The `matches` extension table in `src/textconv/processors/__init__.py` had
+  three bugs that only mattered once libmagic was disabled on Windows:
+  `.docs` (a typo for `.docx`), `pptx` (missing leading dot, so
+  `Path(filename).suffix` never matched it), and a missing `.xlsb`. On Windows
+  (no libmagic) a `.docx`/`.pptx` file is a ZIP container with NUL bytes, so the
+  text/binary heuristic reported it as `binary` instead of `markitdown`. Fixed
+  the table and added `tests/test_textconv_extension_routing.py` to pin
+  extension-only routing.
+
 - (2026-12-06) **Fixed empty-file textconv crash.** The `text` processor
   (`src/textconv/processors/text/__init__.py`) builds its incremental decoder
   lazily on the first chunk; a 0-byte file yields no chunks, so `decoder` stayed

@@ -124,6 +124,8 @@ requirements are met.
   Absolute `src.*` imports resolve to the *parent* repo's `src` when run from the
   repo root, and identical test basenames collide (both imported as the same
   top-level module); relative imports always reach the submodule's own code.
+- Provisional planning/scratch notes are gitignored via `.roadmap-*` (mirrors the
+  sibling `apqa` project); the real roadmap is `docs/roadmap.md` (tracked).
 
 ## Component & license registry
 
